@@ -1,0 +1,6 @@
+query,candidate,is_match
+Coca Cola Zero 1.5L,Coca-Cola Zero Sugar 1.5 L,1
+Coca Cola Zero 1.5L,Coca Cola Zero 500ml,0
+Coca Cola Zero 1.5L,Coca Cola Original 1.5L,0
+Coca Cola Zero 1.5L,Pepsi Max 1.5L,0
+Coca Cola Zero 1.5L,Orange Juice 1L,0
