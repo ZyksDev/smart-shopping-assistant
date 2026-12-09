@@ -54,6 +54,10 @@ Rules:
 
 All 168 rows are Aldi price reductions, from `prix_normal` to `prix_promo`. No promotion text was captured (`mention` is empty), and no promotion was recorded for Auchan or Luxcaddy. In every row `prix_releve` equals `prix_promo`: the recorded Aldi price already includes the reduction.
 
+## Snapshot `2026-12-10` (v2)
+
+Same `auchan.csv` and `luxcaddy.csv` as v1, plus `aldi.csv`: 2,196 Aldi products collected on 29 Nov 2026. Aldi prices already include its price reductions (see `promos.csv` of v1). The app loads every shop of the most recent snapshot, so v2 is what it compares.
+
 ## Snapshot `2026-12-09`: leaflet offers
 
 | File | Chains | Rows | Source |
