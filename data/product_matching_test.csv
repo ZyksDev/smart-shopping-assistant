@@ -1,0 +1,101 @@
+query,query_brand,query_unit,candidate,candidate_brand,candidate_unit,similarity_score,label
+Purée de tomates 200g,Auchan,200g,Purée de tomate,Savino,690 g,83.33,2.0
+Mozzarella billes 150g,Auchan,150g,Mini Mozzarella 150g,Galbani,150 g,71.43,2.0
+Bio Flocon d'Avoine 475g,Bauck Muhle,475g,Flocons d'Avoine Bio,BIOG,500 g,86.36,2.0
+Olives Vertes Dénoyautées 165g,Macarico,165g,Olives Vertes Dénoyautées,Crespo,387 g,90.91,1.0
+Calendrier de l'Avent 24 Minis 300g,Haribo,300g,Calendrier de l'Avent Minions,,24 pce,84.38,0.0
+Crème Fluide Entière 30%MG 20cl,Pouce,20cl,"Crème liquide à 30%, 25cl",EKABE,250 ml,67.86,2.0
+Yaourt Brassé Nature 8x125g,Auchan,8x125g,Yaourt Nature Bio,Luxlait,2 x 125 g,68.18,2.0
+Café Classique Dosette x36,Senseo,,Dosettes Café Classique,Maximo,100 pce,89.8,2.0
+Purée de Carottes 800g,Auchan,800g,Jus de Carottes,BIOG,700 ml,70.27,0.0
+Champignon Girolle 200gr,,,Champignons Grillés,Parvaneh & Söhne,160 g,69.77,0.0
+Escalope de Poulet 250g,La Provençale,250g,Escalopes de Veau,PROVENCALE,2 x 160 g,65.0,0.0
+Bougie blanche x4,Pouce,,Bougie blanche,Bolsius,1 pce,90.32,2.0
+Feuille d'Aluminium 10m,If You Care,,Feuille d'Aluminium,Toppits,1 pce,90.48,2.0
+Sirop de Fraise 60cl,Teisseire,60cl,Sirop de Framboise Brut,Bacanha,400 ml,74.42,0.0
+Gomme Blanche x4,Staedtler,,Luxlait Dame Blanche,Luxlait,4 x 100 ml,66.67,0.0
+Thé Vert Menthe x25,Twinings,,Thé Vert Menthe,Ethiquable,20 pce,88.24,2.0
+Coriandre 200g,,200g,Coriandre,Grosbusch,20 g,78.26,2.0
+Mascarpone 500g,Galbani,500g,Macarpone 500gr,Galbani,500 g,93.33,2.0
+Fromage frais labneh 200g,Suntat,200g,Fromage frais 500gr,Luxlait,500 g,77.27,0.0
+Tagliatelle carbonara 300g,Auchan,300g,Tagliatelle con Funghi,Iglo,450 g,70.83,0.0
+Eau déminéralisée 5l,Pouce,5l,Eau déminéralisée,Loda,5000 ml,91.89,2.0
+Mangue séchée 100g,Seeberger,100g,Mangue séchée,Naturata,100 g,83.87,2.0
+Jus de Citron Vert 20cl,Siracuse,20cl,Sirop de Citron Vert Brut,Bacanha,400 ml,66.67,0.0
+Lait Choco Fair 25cl,Luxlait,25cl,Chocolat Lait Allégé,Ateliers du Tricentenaire,100 g,65.0,0.0
+Olives vertes dénoyautées 280g,Pouce,280g,Olives vertes au Chili,Parvaneh & Söhne,250 g,65.38,0.0
+Fromage de chèvre râpé 150g,Auchan,150g,Fromage de chèvre,Mélusine,180 g,77.27,0.0
+Filet de thon à l'huile d'olive 180gr,Rio Mare,,Filets de thon à l'huile d'olive vierge,,130 g,81.58,2.0
+Pois chiches 330g,Auchan Bio,330g,Pois chiches,Bonduelle,310 g,82.76,2.0
+Olives Vertes Dénoyautées 320g,Pouce,320g,Olives Vertes Dénoyautées,Crespo,387 g,90.91,2.0
+Salade Romaine x2,,,Salade Romaine,,1 pce,90.32,2.0
+Beurre Tendre Doux 250g,Auchan,250g,Beurre tendre doux 70%MG,President,250 ml,76.6,1.0
+Brosse à vaisselle x1,Actuel,,Brosse à vaisselle,Edeka,1 pce,92.31,2.0
+Cookies Pépites de Chocolat 240g,Alsa,240g,Cookies Pépites de Chocolat,L'Epicurien,120 ml,91.53,2.0
+Ail Frais 3 Tetes,Grosbusch,,Ail Frais 3 Têtes,,3 pce,94.12,1.0
+Choux de Bruxelles 1kg,Auchan,1kg,Choux de Bruxelles,,1000 g,90.0,2.0
+Bio Purée d'Amande Complète 300g,L'Amandaie,300g,Purée d'Amande Complète,Terre Exotique,300 g,83.64,2.0
+Cannelle moulue 50g,La Conquête des Saveurs,50g,Cannelle moulue,Vahiné,39 g,88.24,2.0
+Huile de noisette 25cl,Abel,25cl,Pure Whey noisette,Biotech USA,454 g,65.0,0.0
+Courgettes 750g,Auchan Bio,750g,Courgette,,300 g,75.0,2.0
+Cacahuètes grillées et salées 250g,Auchan,250g,Cacahuètes grillées et salées,Lorenz,200 g,92.06,2.0
+Saucisse Droite 250g,Pouce,250g,Saucisse De Campagne,Kirsch Le Boucher,4 x 110 g,65.0,0.0
+Yaourt à la grecque miel 150g,Luxlait,150g,Yaourt à la grecque 10% m.g,Luxlait,1000 g,85.71,0.0
+Lait UHT demi écrémé 1l,Mimosa,1l,Lactel lait UHT demi-écrémé,Lactel,500 ml,72.0,2.0
+Cubes de légumes 150g,Orogel,150g,Crème de légumes,Kirsch Le Boucher,1000 ml,70.27,0.0
+Petits Pois et Carottes 530g,Auchan,530g,Petits Pois et Carottes,Gut & Günstig,400 g,90.2,2.0
+Olives Vertes Dénoyautées 160g,Auchan,160g,Olives Vertes Dénoyautées,Crespo,387 g,90.91,2.0
+Thon au naturel 120g,Bom Petisco,120g,Thon au naturel,Saupiquet,185 g,85.71,2.0
+Biscuits chocolat noir 150g,Vieira Maria,150g,Biscuits Chocolat,Seabiscuit,120 g,72.73,2.0
+Emmental 10 tranches 200g,Auchan,10 tranches,Emmental tranches 200gr,President,200 g,91.67,2.0
+Mascarpone 200g,Pouce,200g,Mascarpone 250gr,Galbani,250 g,90.32,2.0
+Bouquet Garni x9 11g,Knorr,11g,Bouquet Garni,Ducros,18 g,78.79,2.0
+Pur jus multifruits 1.5l,Auchan,1.5l,Jus Multifruits,Joker,1000 ml,66.67,2.0
+Confiture d'Abricots 1kg,Pouce,1kg,Compote d'Abricots,Côteaux Nantais,315 g,71.43,0.0
+Sardines à l'Ancienne Piment 115g,Auchan,115g,Moutarde à l'Ancienne,Moutarderie De Luxembourg,190 g,66.67,0.0
+Barquettes Chocolat 120g,Auchan,120g,Cacahuètes Chocolat,Ateliers du Tricentenaire,80 g,65.12,0.0
+Steaks Hachés Pur Bœuf 20%MG x10 1kg,Pouce,1kg,Steaks Hachés 10% Mg BIO,PROVENCALE,8 x 100 g,66.67,0.0
+Gressins au sésame 120g,Auchan Tavola in Italia,120g,Graines de sésame,Rawdish,260 ml,65.0,0.0
+Basilic bio en pot,,,Risotto Tomate Basilic,Rapunzel,250 g,65.0,0.0
+Pignons de pin 50g,Ja!,50g,Pignons de pin,Vahiné,50 g,87.5,2.0
+Bleu de Bresse 250g,Auchan,250g,Beurre  Rose 250gr pot,Luxlait,250 g,65.0,0.0
+Haricots verts extra fins 220g,Auchan,220g,Haricots verts extra fins,,250 g,90.91,2.0
+Raisin blanc 750g,,750g,Raisins blancs,,600 g,77.42,2.0
+Topinambour 1kg,La Provençale,1kg,Topinambour,,1000 g,84.62,2.0
+Abricots Oreillons 240g,Auchan,240g,Tarte Abricots 4P,Panelux,550 g,65.0,0.0
+Biscuit Croustillant 100g,Ritter Sport,100g,Croustillant 6p,Namur,1 pce,65.0,0.0
+Macaroni sans gluten 500g,Auchan,500g,Macarpone 500gr,Galbani,500 g,65.0,0.0
+Légumes pour Potage 1kg,Auchan Bio,1kg,Légumes pour Potage,Ardo,1000 g,90.48,2.0
+Piment de Cayenne Moulu 38g,Auchan,38g,Piment de Cayenne Moulu,Ducros,38 g,92.0,2.0
+Tablette de chocolat au lait 60g,Mr Beast,60g,Tablette de chocolat au lait BIO,Art Grafik,80 g,90.62,2.0
+Vin rouge Cabernet-Syrah sans alcool 75cl,JP Chenet,75cl,Vin rouge Cabernet-Syrah sans alcool,JP Chenet,750 ml,93.51,1.0
+Vinaigre de Cidre 75cl,Auchan,75cl,Vinaigre de Vin,Pundel,750 ml,70.27,0.0
+Sorbet Citron 475ml,Luxlait,475ml,Luxlait Sorbet Citron,Luxlait,475 ml,65.0,1.0
+Biscuits cacao orange 130g,Auchan Less Sugar,130g,Biscuits Chocolat Orange,Seabiscuit,120 g,68.0,2.0
+Bougie blanche x4,Pouce,,Bougie Pêche,Bolsius,1 pce,68.97,0.0
+Olives vertes Ail & Herbes 130g,Grosbusch,130g,Olives vertes Ail & Herbes,Grosbusch,130 g,91.23,1.0
+Pépites de chocolat noir intense 70% 100g,Vahine,100g,Pépites chocolat intense,Vahiné,100 g,73.85,2.0
+Pâte Feuilletée 230g,Pouce,230g,Pâte Feuilletée,Herta,230 g,85.71,2.0
+Botte Persil Plat,,,Persil Plat Botte,,1 pce,100.0,1.0
+Biscuits Chocolat au Lait 150g,Délichoc,150g,Biscuits Choco Lait,BioAlBon,150 g,77.55,2.0
+Chocolat Pâtissier 200g,Pantagruel,200g,Chocolat Noir 70%,Les Chocolats de Pauline,80 g,65.0,0.0
+Pain de seigle 500g,LU,500g,Farine de Seigle 1150,Bauck Hof,1000 g,65.0,0.0
+Amandes en poudre 125g,Vahine,125g,Amandes en poudre,Gut & Günstig,100 g,87.18,2.0
+Eau minérale naturelle plate 12x1l,Vittel,12x1l,Eau Minérale Naturelle Plate Viva,Rosport,6 x 1000 ml,74.63,2.0
+Fromage nature 300g,Philadelphia,300g,Thon au naturel 400 g,,400 g,65.0,0.0
+Thé Original Earl Grey 200g,Twinings,200g,Thé Earl Grey,Teekanne,25 x 2 g,65.0,2.0
+Popcorn sucré salé 100g,Jimmys,100g,Popcorn Sucré,American Popcorn,250 g,66.67,0.0
+Cruesli Chocolat Noir 450g,Quaker,450g,Crunchy Flakes Chocolat Noir,Le Moulin,400 g,70.37,2.0
+Lentilles préparées 460g,Cassegrain,460g,Lentilles vertes,Sabarot,1000 g,65.0,0.0
+Yaourt Nature 12x125g,Activia,12x125g,Yaourt Nature,BIOG,150 g,76.47,2.0
+Noisettes Grillées 125g,Auchan Bio,125g,Cornets Noisettes,Luxlait,6 x 120 ml,65.0,0.0
+Crème de Coco 500ml,Suzi Wan,500ml,Crème de Noix de Coco,Biona,400 ml,65.0,2.0
+Ciboulette 4g,Ducros,4g,Ciboulette Bio,Ducros,4 g,81.48,2.0
+Salade Frisée Fine pièce,,,Salade de Fruits,Namur,250 g,65.0,0.0
+Barre Chocolat au Lait 3x100g,Toblerone,3x100g,Chocolat au Lait,Ethiquable,100 g,71.11,2.0
+Fromage feta AOP 400g,Lesvos,400g,Fromage frais 250gr,Luxlait,250 g,65.0,0.0
+Champignon brun 250g,,250g,Champignons Tranchés,Bonduelle,390 ml,65.0,0.0
+Petits Cookies aux Pépites de Chocolat 250g,Bonne Maman,250g,Cookies Pépites de Chocolat,L'Epicurien,120 ml,77.14,2.0
+Tagliatelle 500g,Auchan Bio,500g,Tagliatelle,De Cecco,500 ml,81.48,2.0
+Sprits au Beurre 250g,Auchan,250g,Beurre  Rose 250gr pot,Luxlait,250 g,66.67,0.0
+Beurre rose 250g,Luxlait,250g,Beurre  Rose 250gr,Luxlait,250 g,90.91,1.0

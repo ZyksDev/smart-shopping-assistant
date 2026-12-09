@@ -8,10 +8,7 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
-from rapidfuzz import fuzz
-
 from baselines.product_matching import (
-    normalize_product_name,
     match_products,
     match_products_levenshtein
 )
@@ -19,7 +16,9 @@ from baselines.product_matching import (
 from baselines.product_matching_tfidf import match_products_tfidf
 
 
-data = pd.read_csv("data/product_matching_ground_truth.csv")
+DATA_PATH = "data/product_matching_test.csv"
+
+data = pd.read_csv(DATA_PATH)
 
 
 def calculate_metrics(y_true, y_pred):
@@ -75,13 +74,17 @@ def evaluate_matching(data, method, threshold):
 
 if __name__ == "__main__":
 
+    # Thresholds selected using the 50 tuning pairs
     methods = {
-        "RapidFuzz": 80,
-        "Levenshtein": 80,
-        "TF-IDF": 45
+        "RapidFuzz": 65,
+        "Levenshtein": 70,
+        "TF-IDF": 40
     }
 
     results = {}
+
+    print("Dataset size:", len(data))
+    print("Annotated labels:", data["label"].value_counts().sort_index().to_dict())
 
     for method, threshold in methods.items():
 
@@ -93,11 +96,19 @@ if __name__ == "__main__":
 
         results[method] = metrics
 
-        print(f"\n--- {method} Confusion Matrix ---")
+        print(f"\n--- {method} (Threshold: {threshold}) ---")
+        print("Confusion Matrix:")
         print(matrix)
 
     results_df = pd.DataFrame(results)
 
-    print("\nProduct Matching Evaluation")
-    print("---------------------------")
+    print("\nFinal Product Matching Evaluation")
+    print("---------------------------------")
     print(results_df.round(3))
+
+    results_df.to_csv(
+        "evaluation/final_matching_results.csv"
+        , index=True
+    )
+
+    print("\nResults saved to evaluation/final_matching_results.csv")
