@@ -1,0 +1,82 @@
+# Configuration des enseignes pour luxscrape 1.2.
+#
+# mode           fiches (défaut) : on repère les fiches produit, puis on les lit
+#                                  une par une
+#                liste           : les produits se lisent sur les pages de rayon
+#                api             : le catalogue se lit en JSON sur l'API publique
+#                                  que le site appelle lui-même
+# base           racine du site (là où se trouve robots.txt)
+# magasin        magasin ou drive ; remplace @MAGASIN@ dans les autres valeurs
+# depart         pages de départ du parcours des rayons
+# motif_rayon    expression régulière d'une adresse de rayon (sans paramètres)
+# motif_produit  expression régulière d'une adresse de fiche produit (mode fiches)
+# param_page     nom du paramètre de pagination des rayons (défaut : page)
+# extracteur     lecteur des pages de rayon (mode liste)
+# signature      texte présent dans toute vraie page du site ; s'il manque, la
+#                réponse vient d'une protection anti-robot et la collecte s'arrête
+# api / site     adresse de l'API et du site public (mode api)
+# entetes        en-têtes HTTP ajoutés aux requêtes
+# navigateur     true = pages rendues avec Playwright (sites en JavaScript)
+# attendre       mode navigateur : élément CSS dont on attend l'apparition avant
+#                de lire la page (contenu chargé après coup par JavaScript)
+# attente        mode navigateur : délai maximal d'attente en secondes (défaut 10)
+# categorie      mode offres : catégorie d'enseignes à garder (Biscuit : 1 = supermarchés)
+# exclure_enseignes  mode offres : identifiants d'enseignes à ignorer
+
+[auchan]
+nom = "Auchan"
+base = "https://auchan.lu"
+# Sans magasin dans l'adresse, les rayons sont remplis en JavaScript et le
+# HTML ne contient aucun produit. Drives connus : munsbach, bertrange, foetz.
+magasin = "munsbach"
+depart = ["https://auchan.lu/@MAGASIN@/"]
+motif_rayon = '^https://auchan\.lu/@MAGASIN@/\d+-[a-z0-9-]+$'
+motif_produit = '^https://auchan\.lu/@MAGASIN@/[a-z0-9-]+/\d+-[a-z0-9-]+\.html$'
+param_page = "page"
+
+# Luxcaddy : épicerie en ligne (livraison à domicile). Le site est une appli
+# Nuxt qui charge son catalogue depuis api.luxcaddy.lu ; on lit la même API,
+# rayon par rayon. Prix en centimes dans l'API, convertis en euros.
+[luxcaddy]
+nom = "Luxcaddy"
+mode = "api"
+base = "https://api.luxcaddy.lu"
+api = "https://api.luxcaddy.lu/v1"
+site = "https://luxcaddy.lu"
+entetes = { Accept = "application/json", "Accept-Language" = "fr" }
+
+# Aldi : catalogue (pas de vente en ligne), prix identiques dans tous les
+# magasins. Chaque page de rayon affiche tous ses produits, sans pagination.
+# Le serveur envoie la page sans les produits : le navigateur les demande
+# ensuite au moteur de recherche Algolia. D'où le rendu par navigateur.
+[aldi]
+nom = "Aldi"
+mode = "liste"
+extracteur = "aldi"
+navigateur = true
+attendre = "div.product-tile"
+base = "https://www.aldi.lu"
+depart = ["https://www.aldi.lu/produits.html"]
+depart_fichier = "aldi_rayons.txt"
+motif_rayon = '^https://www\.aldi\.lu/produits/[a-z0-9-]+(/[a-z0-9-]+)*\.html$'
+signature = "__NEXT_DATA__"
+
+# Biscuit : agrégateur des dépliants promotionnels (Cactus, Delhaize, Lidl, Aldi,
+# Colruyt…). Chaque offre du dépliant est structurée : produit, prix, prix normal,
+# contenance, type de promotion, dates. Les offres vont dans la table « offres »,
+# à part des catalogues complets. Attention : les CGU de Biscuit interdisent
+# l'extraction de leurs contenus sans autorisation expresse.
+[biscuit]
+nom = "Biscuit"
+mode = "offres"
+base = "https://www.biscuit-app.lu"
+depart = ["https://www.biscuit-app.lu/catalogues"]
+signature = "__NUXT_DATA__"
+categorie = 1
+exclure_enseignes = [29]   # Belle Étoile : magazine d'un centre commercial
+
+# Enseignes sans collecte automatique (constat de novembre 2026) :
+#   Leclerc   le drive de Foetz bloque les scripts : passer par les marque-pages
+#             et leclerc_import.py (voir leclerc_marque_pages.html).
+#   Delhaize  delhaize.lu est un site vitrine, sans prix en ligne.
+#   Cactus    pas de courses en ligne avec prix.
