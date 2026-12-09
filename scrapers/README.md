@@ -5,6 +5,7 @@
 | `luxscrape.py` | Collects the product catalogues of Luxembourg shops into a local SQLite database, with one price record per run, and exports the latest prices to CSV or JSON |
 | `enseignes.toml` | Shop configuration, one section per shop |
 | `freeze_snapshot.py` | Turns an export into a frozen snapshot in `data/snapshots/<date>/` |
+| `freeze_offers.py` | Freezes the leaflet offers (`collecter biscuit`) into `data/snapshots/<date>/offres.csv` |
 | `validate_snapshot.py` | Checks a snapshot before it is committed (issues #12 and #24) |
 
 Requirements: Python ≥ 3.11 (`tomllib`), `requests` and `beautifulsoup4` for the scraper, `pandas` for the validation. All are in the root `requirements.txt`.
