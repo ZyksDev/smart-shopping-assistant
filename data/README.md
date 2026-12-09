@@ -1,6 +1,6 @@
 # Data
 
-All data comes from public product pages of Luxembourg shops. It contains no personal data.
+All data comes from public product pages and leaflets of Luxembourg shops. It contains no personal data.
 
 ## Layout
 
@@ -23,7 +23,7 @@ Rules:
 |---|---|---|---|---|
 | `auchan.csv` | Auchan (Munsbach drive) | 12,146 | 12–13 Nov 2026 | Category pages of the online drive (product data embedded in the pages) |
 | `luxcaddy.csv` | Luxcaddy | 6,946 | 29 Nov 2026 | Public JSON API |
-| `promos.csv` | All collected shops | 168 | 29 Nov 2026 | `promos` table of the scraper database |
+| `promos.csv` | Aldi | 168 | 29 Nov 2026 | `promos` table of the scraper database |
 
 ### Columns of the product files
 
@@ -33,14 +33,14 @@ Rules:
 | `magasin` | Store, for shops with several drives (`munsbach` for Auchan); empty otherwise |
 | `nom` | Product name as displayed by the shop |
 | `marque` | Brand, when the shop gives it |
-| `unite` | Unit or package size as given by the shop |
-| `prix` | Price at collection time |
-| `devise` | Currency |
-| `prix_unitaire` | Price per unit (kg, litre or piece) as given by the shop |
-| `ean` | Barcode, when the shop publishes one |
+| `unite` | Package size as displayed: `250g`, `75cl` at Auchan; `250 g`, `1 pce` at Luxcaddy. Empty for 14 % of Auchan products |
+| `prix` | Price in euros at collection time |
+| `devise` | Currency (`EUR` for every product) |
+| `prix_unitaire` | Unit price with its unit, as displayed: `19.80 €/kg`, `58.53 €/l`, `0.99 €/pce` |
+| `ean` | Barcode. Empty for every product in v1: the shops do not publish it |
 | `reference` | The shop's own product reference |
-| `releve_le` | Collection date |
-| `url` | Product page |
+| `releve_le` | Collection date and time |
+| `url` | Product page. Auchan URLs contain the category: `/munsbach/<category>/<id>-<name>-<reference>.html` (922 categories). Luxcaddy URLs do not (`/fr/products/<id>/<name>`) |
 
 ### Columns of `promos.csv`
 
@@ -48,11 +48,33 @@ Rules:
 |---|---|
 | `enseigne`, `reference`, `nom`, `url` | Product, as in the product files |
 | `prix_normal`, `prix_promo` | Price without and with the promotion |
-| `mention` | Promotion text as displayed by the shop |
-| `releve_le` | Collection date |
+| `mention` | Promotion text as displayed by the shop (empty in v1) |
+| `releve_le` | Collection date and time |
 | `prix_releve` | Price stored in the product files that day: tells whether `prix` already includes the promotion |
 
-`promos.csv` keeps the promotions of every collected shop, Aldi included, because they are useful test data for promotion parsing.
+All 168 rows are Aldi price reductions, from `prix_normal` to `prix_promo`. No promotion text was captured (`mention` is empty), and no promotion was recorded for Auchan or Luxcaddy. In every row `prix_releve` equals `prix_promo`: the recorded Aldi price already includes the reduction.
+
+## Snapshot `2026-12-09`: leaflet offers
+
+| File | Chains | Rows | Source |
+|---|---|---|---|
+| `offres.csv` | Cactus 1,418 · Delhaize 584 · Aldi 424 · Lidl 387 · Colruyt 274 · Munhowen Drinx 62 | 3,149 | Weekly leaflets, through the Biscuit aggregator (`luxscrape.py collecter biscuit`) |
+
+These are the promotion texts of the project: what promotion parsing (LLM against the regex baseline) is evaluated on. None of these chains is Auchan or Luxcaddy, so the offers cannot be applied to the v1 baskets. Most leaflets change every week (Cactus about every two weeks), so a new collection goes into a new dated folder.
+
+| Column | Meaning |
+|---|---|
+| `source`, `offre_id` | Aggregator and its offer identifier |
+| `enseigne` | Chain, as written by the aggregator (`CACTUS`, `ALDI Luxembourg`, …) |
+| `catalogue_id`, `catalogue`, `page` | Leaflet and page of the offer |
+| `produit` | Product name |
+| `description` | Offer text: sizes, conditions, unit price (`Prix pour 2 produits`, `Soit 7,39€/kg`) |
+| `prix`, `prix_normal` | Offer price and price before the offer |
+| `contenance`, `prix_unitaire` | Package size and unit price, when given |
+| `promo` | Promotion mention shown on the leaflet |
+| `debut`, `fin` | Validity of the offer |
+| `image`, `url` | Picture and link of the offer |
+| `vu_premier`, `vu_dernier` | First and last time the offer was seen |
 
 ## Why Luxcaddy and not Delhaize or Cactus
 
@@ -62,7 +84,10 @@ The proposal named Cactus, Delhaize and Auchan. Delhaize and Cactus publish no o
 
 - The two shops were collected 16 days apart (Auchan on 12–13 Nov, Luxcaddy on 29 Nov 2026), so part of any price difference comes from timing.
 - Luxcaddy was collected two days after Black Friday (27 Nov 2026): some of its prices may be temporary promotions.
-- The Auchan collection predates promotion extraction, so Auchan has no promotion texts.
+- v1 contains no promotion text: the Auchan collection predates promotion extraction, Luxcaddy recorded no promotion, and the Aldi promotions are price reductions without text. Promotion texts come from the leaflet offers of 2026-12-09, for other chains.
+- No barcode is available, so matching products across shops relies on their names and on hand-labelled pairs.
+- Categories: Auchan's can be read from the URL; Luxcaddy's are not in the export (issue #7).
+- Both catalogues include non-food products (garden, toys): cleaning marks them with `in_scope` (issue #4).
 
 ## Creating a new snapshot
 
@@ -73,6 +98,10 @@ python scrapers/luxscrape.py exporter --base data/raw/produits.sqlite --sortie d
 python scrapers/freeze_snapshot.py --export data/raw/produits.csv --base data/raw/produits.sqlite \
     --shops Auchan Luxcaddy --date <YYYY-MM-DD>
 python scrapers/validate_snapshot.py data/snapshots/<YYYY-MM-DD>/auchan.csv data/snapshots/<YYYY-MM-DD>/luxcaddy.csv
+
+# leaflet offers
+python scrapers/luxscrape.py collecter biscuit --config scrapers/enseignes.toml --base data/raw/produits.sqlite
+python scrapers/freeze_offers.py --base data/raw/produits.sqlite --date <YYYY-MM-DD>
 ```
 
 Add the new folder in its own pull request, with the validation report.
