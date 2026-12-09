@@ -23,3 +23,8 @@ requests
 rapidfuzz
 pytest
 beautifulsoup4
+
+# Retrieval and demo
+faiss-cpu
+sentence-transformers
+streamlit

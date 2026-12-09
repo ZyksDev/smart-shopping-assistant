@@ -246,3 +246,6 @@ data/raw/*
 *.sqlite
 *.sqlite3
 *.db
+
+# FAISS indexes: rebuilt from the snapshot with `python -m llm.retrieval`
+data/index/
