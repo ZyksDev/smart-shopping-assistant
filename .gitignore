@@ -239,3 +239,10 @@ System Volume Information/
 
 # Linux
 .Trash-*/
+
+# Scraper working area: rewritten at every run, never versioned
+data/raw/*
+!data/raw/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
