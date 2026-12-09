@@ -4,52 +4,22 @@ from sklearn.metrics import (
     accuracy_score,
     precision_score,
     recall_score,
-    f1_score
+    f1_score,
+    confusion_matrix
 )
 
 from rapidfuzz import fuzz
 
-from baselines.product_matching import normalize_product_name
+from baselines.product_matching import (
+    normalize_product_name,
+    match_products,
+    match_products_levenshtein
+)
+
 from baselines.product_matching_tfidf import match_products_tfidf
 
 
 data = pd.read_csv("data/product_matching_ground_truth.csv")
-
-
-def evaluate_rapidfuzz(data, threshold=80):
-
-    y_true = data["is_match"].tolist()
-    y_pred = []
-
-    for _, row in data.iterrows():
-
-        query = normalize_product_name(row["query"])
-        candidate = normalize_product_name(row["candidate"])
-
-        score = fuzz.token_sort_ratio(query, candidate)
-
-        y_pred.append(1 if score >= threshold else 0)
-
-    return calculate_metrics(y_true, y_pred)
-
-
-def evaluate_tfidf(data, threshold=45):
-
-    y_true = data["is_match"].tolist()
-    y_pred = []
-
-    for _, row in data.iterrows():
-
-        results = match_products_tfidf(
-            row["query"],
-            [row["candidate"]]
-        )
-
-        score = results[0]["score"] if results else 0
-
-        y_pred.append(1 if score >= threshold else 0)
-
-    return calculate_metrics(y_true, y_pred)
 
 
 def calculate_metrics(y_true, y_pred):
@@ -62,16 +32,72 @@ def calculate_metrics(y_true, y_pred):
     }
 
 
+def evaluate_matching(data, method, threshold):
+
+    # Labels 1 and 2 are considered valid matches.
+    y_true = (data["label"] != 0).astype(int).tolist()
+
+    y_pred = []
+
+    for _, row in data.iterrows():
+
+        if method == "RapidFuzz":
+            results = match_products(
+                row["query"],
+                [row["candidate"]]
+            )
+
+        elif method == "Levenshtein":
+            results = match_products_levenshtein(
+                row["query"],
+                [row["candidate"]]
+            )
+
+        elif method == "TF-IDF":
+            results = match_products_tfidf(
+                row["query"],
+                [row["candidate"]]
+            )
+
+        else:
+            raise ValueError("Unknown matching method")
+
+        score = results[0]["score"] if results else 0
+
+        y_pred.append(1 if score >= threshold else 0)
+
+    metrics = calculate_metrics(y_true, y_pred)
+
+    matrix = confusion_matrix(y_true, y_pred, labels=[0, 1])
+
+    return metrics, matrix
+
+
 if __name__ == "__main__":
 
-    rapidfuzz_metrics = evaluate_rapidfuzz(data)
-    tfidf_metrics = evaluate_tfidf(data)
+    methods = {
+        "RapidFuzz": 80,
+        "Levenshtein": 80,
+        "TF-IDF": 45
+    }
 
-    results = pd.DataFrame({
-        "RapidFuzz": rapidfuzz_metrics,
-        "TF-IDF": tfidf_metrics
-    })
+    results = {}
+
+    for method, threshold in methods.items():
+
+        metrics, matrix = evaluate_matching(
+            data,
+            method,
+            threshold
+        )
+
+        results[method] = metrics
+
+        print(f"\n--- {method} Confusion Matrix ---")
+        print(matrix)
+
+    results_df = pd.DataFrame(results)
 
     print("\nProduct Matching Evaluation")
     print("---------------------------")
-    print(results.round(3))
+    print(results_df.round(3))
