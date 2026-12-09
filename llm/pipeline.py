@@ -59,6 +59,16 @@ def pick(candidates, item_text: str):
     return candidates.iloc[0]
 
 
+def same_size(choices: list[dict]) -> bool | None:
+    """True when the chosen products have the same package size (±10 %), False when they
+    differ, None when a size is unknown. A False line makes the totals less comparable."""
+    sizes = [parse_size(c["size"] or c["name"]) for c in choices]
+    if len(sizes) < 2 or any(q is None for q, _ in sizes):
+        return None
+    (first, unit), rest = sizes[0], sizes[1:]
+    return all(u == unit and abs(q - first) <= 0.1 * first for q, u in rest)
+
+
 def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: float = 0.3) -> dict:
     """Match every item in every shop, then total the items found in all shops."""
     shops = list(index.indexes)
@@ -82,6 +92,7 @@ def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: floa
             }
         if any(choice is None for choice in line["shops"].values()):
             unmatched.append(item.text)
+        line["same_size"] = same_size([c for c in line["shops"].values() if c])
         lines.append(line)
 
     comparable = [line for line in lines if all(line["shops"].values())]

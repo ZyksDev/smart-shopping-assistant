@@ -72,3 +72,10 @@ def test_items_missing_in_a_shop_are_left_out_of_the_totals(index):
     result = compare("spaghetti 500g\ncafé moulu", index, k=1, min_score=(coffee + spaghetti) / 2)
     assert "café moulu" in result["unmatched"]
     assert result["compared_items"] == 1
+
+
+def test_same_size_flags_different_packages():
+    from llm.pipeline import same_size
+    assert same_size([{"size": "1l", "name": ""}, {"size": "1000 ml", "name": ""}]) is True
+    assert same_size([{"size": "250g", "name": ""}, {"size": "500 g", "name": ""}]) is False
+    assert same_size([{"size": "", "name": "Bananes 5 doigts"}, {"size": "1000 g", "name": ""}]) is None

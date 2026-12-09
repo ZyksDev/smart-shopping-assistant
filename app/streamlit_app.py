@@ -51,24 +51,37 @@ if st.button("Compare prices", type="primary") and shopping_list.strip():
         st.success(f"Cheapest: **{result['cheapest'].capitalize()}** · saves "
                    f"{result['savings_eur']:.2f} € ({result['savings_pct']:.1f} %) on "
                    f"{result['compared_items']} items found in every shop")
+        for column, shop in zip(st.columns(len(shops)), shops):
+            delta = round(result["totals"][shop] - result["totals"][result["cheapest"]], 2)
+            label = f"{shop.capitalize()} ✓ cheapest" if shop == result["cheapest"] else shop.capitalize()
+            column.metric(label, f"{result['totals'][shop]:.2f} €",
+                          delta=f"+{delta:.2f} €" if delta else None, delta_color="inverse")
     else:
-        st.warning("No item was found in every shop: nothing to compare.")
+        st.warning("No item was found in every shop: nothing to compare. "
+                   "Try a lower minimum similarity in the sidebar.")
 
-    for column, shop in zip(st.columns(len(shops)), shops):
-        delta = result["totals"][shop] - min(result["totals"].values())
-        column.metric(shop.capitalize(), f"{result['totals'][shop]:.2f} €",
-                      delta=f"+{delta:.2f} €" if delta else "cheapest", delta_color="inverse")
+    def label(choice: dict) -> str:
+        """Product name, plus the size when the name does not already contain it."""
+        name, size = choice["name"], choice["size"]
+        if size and size.replace(" ", "").lower() not in name.replace(" ", "").lower():
+            return f"{name} {size}"
+        return name
 
     rows = []
     for line in result["lines"]:
         row = {"Item": line["item"], "Qty": line["quantity"]}
         for shop in shops:
             choice = line["shops"][shop]
-            row[f"{shop.capitalize()} product"] = f"{choice['name']} {choice['size']}".strip() if choice else "—"
-            row[f"{shop.capitalize()} €"] = choice["line_total"] if choice else None
+            row[f"{shop.capitalize()} product"] = label(choice) if choice else "—"
+            row[f"{shop.capitalize()} €"] = choice["line_total"] if choice else float("nan")
+        row["Same size"] = {True: "✓", False: "⚠ differs", None: "?"}[line["same_size"]]
         rows.append(row)
     st.subheader("Selected products")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    euro = {f"{s.capitalize()} €": st.column_config.NumberColumn(format="%.2f €") for s in shops}
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=euro)
+    if any(line["same_size"] is False for line in result["lines"]):
+        st.caption("⚠ differs: the products chosen in each shop do not have the same package size, "
+                   "so their prices are not directly comparable. The Mistral matching step will handle this.")
 
     if result["unmatched"]:
         st.warning("Not found in every shop (left out of the totals): " + ", ".join(result["unmatched"]))
