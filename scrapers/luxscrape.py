@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """luxscrape — collecte des catalogues produits des enseignes luxembourgeoises.
 
-Trois modes de collecte, choisis par la clé « mode » de la configuration :
+Quatre modes de collecte, choisis par la clé « mode » de la configuration :
   fiches (défaut) : on repère les fiches produit (rayons, sitemaps ou parcours
                     du site), puis on les lit une par une (Auchan) ;
   liste           : les produits se lisent directement sur les pages de rayon,
                     sans ouvrir les fiches (Aldi) ;
   api             : le catalogue se lit en JSON sur l'API publique que le site
-                    appelle lui-même (Luxcaddy).
+                    appelle lui-même (Luxcaddy) ;
+  offres          : les offres des dépliants promotionnels, lues sur un site
+                    agrégateur (Biscuit) ; elles vont dans la table « offres ».
 Les produits sont enregistrés dans SQLite avec un historique des prix.
 
 Commandes :
     sonder      diagnostique une enseigne sans rien enregistrer
     tester-url  lance l'extraction sur une seule URL
     collecter   collecte une enseigne (ou « toutes »)
-    exporter    exporte les derniers prix en CSV ou JSON
+    exporter    exporte les derniers prix (ou les offres) en CSV ou JSON
 """
 from __future__ import annotations
 
@@ -36,7 +38,7 @@ from urllib.parse import parse_qs, urldefrag, urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-AGENT = "luxscrape/1.2.1 (projet etudiant, usage personnel)"
+AGENT = "luxscrape/1.3 (projet etudiant, usage personnel)"
 ICI = Path(__file__).resolve().parent
 
 
@@ -541,8 +543,16 @@ CREATE TABLE IF NOT EXISTS fiches(
 CREATE TABLE IF NOT EXISTS promos(
     produit_id INTEGER NOT NULL REFERENCES produits(id), prix_normal REAL,
     prix_promo REAL, mention TEXT, releve_le TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS offres(
+    source TEXT NOT NULL, offre_id INTEGER NOT NULL, enseigne TEXT NOT NULL,
+    catalogue_id INTEGER, catalogue TEXT, produit TEXT NOT NULL, description TEXT,
+    prix REAL, prix_normal REAL, contenance TEXT, promo TEXT, prix_unitaire TEXT,
+    debut TEXT, fin TEXT, page INTEGER, image TEXT, url TEXT,
+    vu_premier TEXT NOT NULL, vu_dernier TEXT NOT NULL,
+    UNIQUE(source, offre_id));
 CREATE INDEX IF NOT EXISTS idx_produits_ean ON produits(ean);
 CREATE INDEX IF NOT EXISTS idx_releves_produit ON releves(produit_id, releve_le);
+CREATE INDEX IF NOT EXISTS idx_offres_dates ON offres(enseigne, debut, fin);
 """
 VUE = """
 DROP VIEW IF EXISTS derniers_prix;
@@ -551,6 +561,11 @@ CREATE VIEW derniers_prix AS
            p.prix_unitaire, p.ean, p.reference, r.releve_le, p.url
     FROM produits p JOIN releves r ON r.produit_id = p.id
     WHERE r.rowid = (SELECT MAX(rowid) FROM releves WHERE produit_id = p.id);
+DROP VIEW IF EXISTS offres_en_cours;
+CREATE VIEW offres_en_cours AS
+    SELECT enseigne, produit, description, contenance, prix, prix_normal, promo,
+           prix_unitaire, debut, fin, catalogue, page, source, url
+    FROM offres WHERE date('now', 'localtime') BETWEEN debut AND fin;
 """
 
 
@@ -598,12 +613,35 @@ def seuil(heures: float) -> str:
 
 
 def urls_recentes(base: sqlite3.Connection, enseigne: str, heures: float) -> set[str]:
+    if heures <= 0:  # --fraicheur 0 : tout relire
+        return set()
     return {u for (u,) in base.execute(
         "SELECT url FROM produits WHERE enseigne=? AND vu_dernier>=?",
         (enseigne, seuil(heures)))}
 
 
+def limite_fraicheur(heures: float) -> str:
+    """Horodatage sous lequel une page est à relire ; avec 0 heure, tout est à relire."""
+    return seuil(heures) if heures > 0 else "9999"
+
+
+def prochain_rayon(base: sqlite3.Connection, enseigne: str, limite: str,
+                   faits: set[str]) -> str | None:
+    """Rayon suivant : jamais lu, ou lu avant « limite », et pas déjà lu pendant cette
+    collecte. La limite est fixée au départ de la collecte et « faits » retient ce qui
+    a été lu : sans cela, un délai de fraîcheur plus court que la collecte elle-même
+    ferait relire les mêmes rayons sans fin."""
+    for (url,) in base.execute(
+            "SELECT url FROM rayons WHERE enseigne=? AND (vu_le IS NULL OR vu_le<?) "
+            "ORDER BY vu_le IS NOT NULL, rowid", (enseigne, limite)):
+        if url not in faits:
+            return url
+    return None
+
+
 def rayons_recents(base: sqlite3.Connection, enseigne: str, heures: float) -> set[str]:
+    if heures <= 0:  # --fraicheur 0 : tout relire
+        return set()
     return {u for (u,) in base.execute(
         "SELECT url FROM rayons WHERE enseigne=? AND vu_le>=?", (enseigne, seuil(heures)))}
 
@@ -674,13 +712,12 @@ def collecter_liste(cle: str, cfg: dict, client: Client, base, args, compte: dic
                      [(nom, u) for u in departs(cfg)])
     base.commit()
     deja, vus = urls_recentes(base, nom, args.fraicheur), set()
+    limite, faits = limite_fraicheur(args.fraicheur), set()
     while not (args.max and compte["produits"] >= args.max):
-        ligne = base.execute(
-            "SELECT url FROM rayons WHERE enseigne=? AND (vu_le IS NULL OR vu_le<?) "
-            "ORDER BY vu_le IS NOT NULL, rowid LIMIT 1", (nom, seuil(args.fraicheur))).fetchone()
-        if not ligne:
+        url = prochain_rayon(base, nom, limite, faits)
+        if url is None:
             break
-        url = ligne[0]
+        faits.add(url)
         page = client.html(url)
         if page and signature and signature not in page:
             raise Bloque(f"page inattendue sur {url} (protection anti-robot ?)")
@@ -703,8 +740,10 @@ def collecter_liste(cle: str, cfg: dict, client: Client, base, args, compte: dic
         if compte["rayons"] % 10 == 0:
             total = base.execute("SELECT COUNT(*) FROM rayons WHERE enseigne=?",
                                  (nom,)).fetchone()[0]
-            lus = len(rayons_recents(base, nom, args.fraicheur))
-            print(f"[{cle}] {lus}/{total} rayons lus, {compte['produits']} produits")
+            restants = sum(1 for (u,) in base.execute(
+                "SELECT url FROM rayons WHERE enseigne=? AND (vu_le IS NULL OR vu_le<?)",
+                (nom, limite)) if u not in faits)
+            print(f"[{cle}] {total - restants}/{total} rayons lus, {compte['produits']} produits")
 
 
 def sonder_liste(cfg: dict, client: Client) -> None:
@@ -916,6 +955,267 @@ def sonder_api(cfg: dict, client: Client, cle: str) -> None:
 
 
 # --------------------------------------------------------------------------- #
+# Mode « offres » : dépliants promotionnels d'un agrégateur (Biscuit)
+# --------------------------------------------------------------------------- #
+# Les pages Nuxt 3 embarquent leurs données dans <script id="__NUXT_DATA__"> au
+# format « devalue » : un tableau JSON plat où chaque objet désigne ses valeurs
+# par leur indice dans le tableau. On le décode sans exécuter de JavaScript.
+DEVALUE_SPECIAUX = {-1: None, -2: None, -3: float("nan"), -4: float("inf"),
+                    -5: float("-inf"), -6: 0.0}
+DEVALUE_ENVELOPPES = {"Reactive", "ShallowReactive", "Ref", "ShallowRef", "EmptyRef",
+                      "EmptyShallowRef", "NuxtError", "Island", "Object"}
+
+
+def devalue(valeurs: list):
+    """Reconstruit la valeur racine d'un tableau devalue."""
+    cache: dict[int, object] = {}
+
+    def valeur(i):
+        if not isinstance(i, int) or isinstance(i, bool):
+            return i
+        if i < 0:
+            return DEVALUE_SPECIAUX.get(i)
+        if i in cache:
+            return cache[i]
+        v = valeurs[i]
+        if isinstance(v, list) and v and isinstance(v[0], str):  # valeur typée
+            genre = v[0]
+            if genre == "Date":
+                cache[i] = v[1]
+            elif genre == "Set":
+                cache[i] = sortie = []
+                sortie.extend(valeur(x) for x in v[1:])
+            elif genre in ("Map", "null"):
+                cache[i] = sortie = {}
+                for k, x in zip(v[1::2], v[2::2]):
+                    sortie[str(valeur(k)) if genre == "Map" else k] = valeur(x)
+            elif genre == "BigInt":
+                cache[i] = int(v[1])
+            elif genre in DEVALUE_ENVELOPPES:
+                cache[i] = valeur(v[1]) if len(v) > 1 else None
+            else:
+                cache[i] = [valeur(x) for x in v[1:]]
+            return cache[i]
+        if isinstance(v, list):
+            cache[i] = sortie = []
+            sortie.extend(valeur(x) for x in v)
+            return sortie
+        if isinstance(v, dict):
+            cache[i] = sortie = {}
+            for k, x in v.items():
+                sortie[k] = valeur(x)
+            return sortie
+        cache[i] = v
+        return v
+    return valeur(0)
+
+
+def donnees_nuxt(page: str):
+    """Données embarquées d'une page Nuxt 3 ; None si la page n'en contient pas."""
+    m = re.search(r'<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)</script>', page, re.S)
+    if not m:
+        return None
+    try:
+        return devalue(json.loads(m.group(1)))
+    except (json.JSONDecodeError, IndexError, TypeError):
+        return None
+
+
+RX_PRIX_UNITAIRE_TEXTE = re.compile(
+    r"(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur|\.-|,-)?\s*/\s*"
+    r"(kg|l|litre|100\s?g|100\s?ml|g|cl|ml|pce|pièce|unité|m)\b", re.I)
+RX_VENTE_A_L_UNITE = re.compile(r"^(?:le|la|au)\s+(kg|kilo|l|litre)$", re.I)
+
+
+def _date_iso(texte) -> str | None:
+    """« 2026-12-08 23:59:59 » ou « 08/12/2026 » -> « 2026-12-08 »."""
+    texte = str(texte or "").strip()
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})", texte)
+    if m:
+        return "-".join(m.groups())
+    m = re.match(r"(\d{2})/(\d{2})/(\d{4})", texte)
+    return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None
+
+
+def catalogues_biscuit(page: str, site: str) -> list[dict]:
+    """Catalogues listés sur la page /catalogues de Biscuit."""
+    d = donnees_nuxt(page)
+    if not isinstance(d, dict):
+        return []
+    trouves: dict[int, dict] = {}
+
+    def marcher(o):
+        if isinstance(o, dict):
+            if (isinstance(o.get("id"), int) and isinstance(o.get("slug"), str)
+                    and isinstance(o.get("brand"), dict) and "begin_at" in o):
+                b = o["brand"]
+                trouves.setdefault(o["id"], {
+                    "id": o["id"], "titre": o.get("title") or o["slug"],
+                    "url": f"{site}/catalogues/{o['slug']}",
+                    "enseigne": (b.get("name") or "").strip(), "enseigne_id": b.get("id"),
+                    "categories": sorted(c.get("id") for c in b.get("categories") or []
+                                         if isinstance(c, dict)),
+                    "debut": _date_iso(o.get("begin_at")), "fin": _date_iso(o.get("ending_at"))})
+                return
+            for v in o.values():
+                marcher(v)
+        elif isinstance(o, list):
+            for v in o:
+                marcher(v)
+    marcher(d.get("data"))
+    return list(trouves.values())
+
+
+def offres_biscuit(page: str, url: str) -> list[dict]:
+    """Offres d'un dépliant Biscuit : chaque zone cliquable d'une page du dépliant
+    porte une offre (produit, prix, prix normal, contenance, promotion, dates)."""
+    d = donnees_nuxt(page)
+    if not isinstance(d, dict):
+        return []
+    blocs = [v for k, v in (d.get("data") or {}).items()
+             if k.startswith("catalog-") and isinstance(v, dict)]
+    sortie: dict[int, dict] = {}
+    for bloc in blocs:
+        cat = bloc.get("catalog") or {}
+        marque_cat = ((cat.get("brand") or {}).get("name") or "").strip()
+        zones = [(z.get("offer"), z.get("page_index")) for z in cat.get("links") or []
+                 if isinstance(z, dict)]
+        zones += [(o, None) for o in bloc.get("catalogOffers") or []]  # offres mises en avant
+        for offre, page_index in zones:
+            if not isinstance(offre, dict) or not isinstance(offre.get("id"), int):
+                continue
+            produit = offre.get("product") or {}
+            nom = (produit.get("name") or "").strip()
+            if not nom or offre["id"] in sortie:
+                continue
+            prix = en_prix(offre.get("price_amount"))
+            normal = en_prix(offre.get("default_price_amount"))
+            description = (produit.get("description") or "").strip() or None
+            contenance = (offre.get("price_unit") or "").strip() or None
+            pu = RX_PRIX_UNITAIRE_TEXTE.search(description or "")
+            if pu:
+                unite = re.sub(r"\s", "", pu.group(2).lower())
+                prix_unitaire = f"{pu.group(1).replace(',', '.')} €/{unite}"
+            else:  # vendu « le kg » ou « le litre » : le prix est déjà un prix unitaire
+                vu = RX_VENTE_A_L_UNITE.match(contenance or "")
+                prix_unitaire = (f"{prix:.2f} €/{'l' if vu.group(1).lower().startswith('l') else 'kg'}"
+                                 if vu and prix is not None else None)
+            images = produit.get("images") or []
+            sortie[offre["id"]] = {
+                "offre_id": offre["id"],
+                "enseigne": (produit.get("brand_name") or marque_cat).strip() or marque_cat,
+                "catalogue_id": cat.get("id"), "catalogue": cat.get("title"),
+                "produit": nom, "description": description,
+                "prix": prix, "prix_normal": normal if normal and prix and normal > prix else None,
+                "contenance": contenance,
+                "promo": (offre.get("promotion_description") or "").strip() or None,
+                "prix_unitaire": prix_unitaire,
+                "debut": _date_iso(offre.get("begin_at")) or _date_iso(cat.get("begin_at")),
+                "fin": _date_iso(offre.get("ending_at")) or _date_iso(cat.get("ending_at")),
+                "page": page_index + 1 if isinstance(page_index, int) else None,
+                "image": images[0] if images and isinstance(images[0], str) else None,
+                "url": url}
+    return list(sortie.values())
+
+
+def enregistrer_offre(base: sqlite3.Connection, source: str, o: dict) -> None:
+    m = maintenant()
+    base.execute(
+        """INSERT INTO offres(source, offre_id, enseigne, catalogue_id, catalogue, produit,
+               description, prix, prix_normal, contenance, promo, prix_unitaire, debut, fin,
+               page, image, url, vu_premier, vu_dernier)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(source, offre_id) DO UPDATE SET enseigne=excluded.enseigne,
+             catalogue_id=excluded.catalogue_id, catalogue=excluded.catalogue,
+             produit=excluded.produit, description=excluded.description, prix=excluded.prix,
+             prix_normal=excluded.prix_normal, contenance=excluded.contenance,
+             promo=excluded.promo, prix_unitaire=excluded.prix_unitaire,
+             debut=excluded.debut, fin=excluded.fin, page=COALESCE(excluded.page, page),
+             image=excluded.image, url=excluded.url, vu_dernier=excluded.vu_dernier""",
+        (source, o["offre_id"], o["enseigne"], o["catalogue_id"], o["catalogue"], o["produit"],
+         o["description"], o["prix"], o["prix_normal"], o["contenance"], o["promo"],
+         o["prix_unitaire"], o["debut"], o["fin"], o["page"], o["image"], o["url"], m, m))
+
+
+def aujourdhui() -> str:
+    """Date du jour (AAAA-MM-JJ), à part pour que les tests puissent la fixer."""
+    return datetime.now().date().isoformat()
+
+
+def catalogues_retenus(cfg: dict, catalogues: list[dict], jour: str) -> list[dict]:
+    """Catalogues de la catégorie voulue, hors enseignes exclues et dépliants expirés."""
+    categorie, exclues = cfg.get("categorie"), set(cfg.get("exclure_enseignes") or [])
+    return [c for c in catalogues
+            if (categorie is None or categorie in c["categories"])
+            and c["enseigne_id"] not in exclues
+            and not (c["fin"] and c["fin"] < jour)]
+
+
+def collecter_offres(cle: str, cfg: dict, client: Client, base, args, compte: dict) -> None:
+    """Liste des catalogues, puis offres de chaque dépliant retenu."""
+    nom, signature = cfg["nom"], cfg.get("signature")
+    site, depart = cfg["base"].rstrip("/"), cfg["depart"][0]
+    page = client.html(depart)
+    if page is None:
+        raise Bloque(f"liste des catalogues inaccessible : {depart}")
+    if signature and signature not in page:
+        raise Bloque(f"page inattendue sur {depart} (protection anti-robot ?)")
+    tous = catalogues_biscuit(page, site)
+    retenus = catalogues_retenus(cfg, tous, aujourdhui())
+    lus = rayons_recents(base, nom, args.fraicheur)
+    a_lire = [c for c in retenus if c["url"] not in lus]
+    print(f"[{cle}] {len(tous)} catalogues, {len(retenus)} retenus, {len(a_lire)} à lire")
+    for c in a_lire:
+        if args.max and compte["produits"] >= args.max:
+            break
+        p = client.html(c["url"])
+        if p is None:  # dépliant indisponible : non marqué comme lu, la relance le reprendra
+            print(f"[{cle}] {c['enseigne']} — {c['titre']} : page indisponible, sautée")
+            continue
+        if signature and signature not in p:
+            raise Bloque(f"page inattendue sur {c['url']} (protection anti-robot ?)")
+        offres = offres_biscuit(p, c["url"])
+        for o in offres:
+            enregistrer_offre(base, nom, o)
+        compte["produits"] += len(offres)
+        compte["sans_prix"] += sum(o["prix"] is None for o in offres)
+        base.execute("INSERT OR IGNORE INTO rayons VALUES(?,?,NULL)", (nom, c["url"]))
+        base.execute("UPDATE rayons SET vu_le=? WHERE enseigne=? AND url=?",
+                     (maintenant(), nom, c["url"]))
+        base.commit()
+        compte["rayons"] += 1
+        print(f"[{cle}] {c['enseigne']} — {c['titre']} ({c['debut']} → {c['fin']}) : "
+              f"{len(offres)} offres")
+
+
+def sonder_offres(cfg: dict, client: Client) -> None:
+    site, depart = cfg["base"].rstrip("/"), cfg["depart"][0]
+    page = client.html(depart)
+    if not page:
+        print(f"Liste des catalogues inaccessible ou interdite : {depart}")
+        return
+    if cfg.get("signature") and cfg["signature"] not in page:
+        print(f"Page inattendue (protection anti-robot ?) : {len(page)} octets.")
+        return
+    tous = catalogues_biscuit(page, site)
+    retenus = catalogues_retenus(cfg, tous, aujourdhui())
+    par_enseigne: dict[str, int] = {}
+    for c in retenus:
+        par_enseigne[c["enseigne"]] = par_enseigne.get(c["enseigne"], 0) + 1
+    print(f"Catalogues : {len(tous)} au total, {len(retenus)} retenus : "
+          + ", ".join(f"{e} {n}" for e, n in sorted(par_enseigne.items())))
+    for c in retenus[:2]:
+        p = client.html(c["url"])
+        offres = offres_biscuit(p, c["url"]) if p else []
+        print(f"\n  {c['enseigne']} — {c['titre']} ({c['debut']} → {c['fin']}) : "
+              f"{len(offres)} offres")
+        for o in offres[:2]:
+            print("  ->", json.dumps({k: o[k] for k in (
+                "produit", "prix", "prix_normal", "contenance", "promo", "prix_unitaire",
+                "debut", "fin", "page")}, ensure_ascii=False))
+
+
+# --------------------------------------------------------------------------- #
 # Commandes
 # --------------------------------------------------------------------------- #
 def charger_config(chemin: str, magasin: str | None) -> dict:
@@ -930,7 +1230,8 @@ def charger_config(chemin: str, magasin: str | None) -> dict:
             if isinstance(val, str):
                 cfg[cle] = val.replace("@MAGASIN@", cfg["magasin"])
             elif isinstance(val, list):
-                cfg[cle] = [v.replace("@MAGASIN@", cfg["magasin"]) for v in val]
+                cfg[cle] = [v.replace("@MAGASIN@", cfg["magasin"]) if isinstance(v, str) else v
+                            for v in val]
     return config
 
 
@@ -948,17 +1249,15 @@ def decouvrir_rayons(client: Client, base, cfg: dict, fraicheur: float,
     rx_rayon, rx_produit = re.compile(cfg["motif_rayon"]), re.compile(cfg["motif_produit"])
     base.executemany("INSERT OR IGNORE INTO rayons VALUES(?,?,NULL)",
                      [(nom, u) for u in cfg["depart"]])
-    fait = 0
+    fait, limite, faits = 0, limite_fraicheur(fraicheur), set()
     while True:
         if assez and base.execute("SELECT COUNT(*) FROM fiches WHERE enseigne=?",
                                   (nom,)).fetchone()[0] >= assez:
             break
-        ligne = base.execute(
-            "SELECT url FROM rayons WHERE enseigne=? AND (vu_le IS NULL OR vu_le<?) "
-            "ORDER BY vu_le IS NOT NULL, rowid LIMIT 1", (nom, seuil(fraicheur))).fetchone()
-        if not ligne:
+        url = prochain_rayon(base, nom, limite, faits)
+        if url is None:
             break
-        url = ligne[0]
+        faits.add(url)
         page = client.html(url)
         if page:
             rayons, fiches = liens_de_rayon(page, url, rx_rayon, rx_produit,
@@ -992,6 +1291,8 @@ def cmd_sonder(cle: str, cfg: dict, args) -> None:
             return sonder_liste(cfg, client)
         if cfg.get("mode") == "api":
             return sonder_api(cfg, client, cle)
+        if cfg.get("mode") == "offres":
+            return sonder_offres(cfg, client)
         if cfg.get("motif_rayon"):
             rx_r, rx_p = re.compile(cfg["motif_rayon"]), re.compile(cfg["motif_produit"])
             depart = cfg["depart"][0]
@@ -1045,8 +1346,9 @@ def cmd_tester_url(args) -> None:
 
 
 def collecter_direct(cle: str, cfg: dict, args) -> None:
-    """Modes « liste » et « api » : les produits arrivent par lots, sans fiches."""
-    fonction = collecter_liste if cfg["mode"] == "liste" else collecter_api
+    """Modes « liste », « api » et « offres » : les données arrivent par lots."""
+    fonction = {"liste": collecter_liste, "api": collecter_api,
+                "offres": collecter_offres}[cfg["mode"]]
     base = ouvrir_base(args.base)
     client = creer_client(cfg, args)
     compte = {"produits": 0, "sans_prix": 0, "rayons": 0}
@@ -1060,13 +1362,15 @@ def collecter_direct(cle: str, cfg: dict, args) -> None:
     finally:
         client.fermer()
         base.close()
-    print(f"[{cle}] terminé : {compte['produits']} produits enregistrés, "
-          f"{compte['sans_prix']} sans prix, {compte['rayons']} rayons lus, "
+    quoi, ou = (("offres enregistrées", "catalogues") if cfg["mode"] == "offres"
+                else ("produits enregistrés", "rayons"))
+    print(f"[{cle}] terminé : {compte['produits']} {quoi}, "
+          f"{compte['sans_prix']} sans prix, {compte['rayons']} {ou} lus, "
           f"{client.refus_robots} adresses écartées par robots.txt.")
 
 
 def cmd_collecter(cle: str, cfg: dict, args) -> None:
-    if cfg.get("mode") in ("liste", "api"):
+    if cfg.get("mode") in ("liste", "api", "offres"):
         return collecter_direct(cle, cfg, args)
     base = ouvrir_base(args.base)
     client = creer_client(cfg, args)
@@ -1122,7 +1426,13 @@ def cmd_collecter(cle: str, cfg: dict, args) -> None:
 
 def cmd_exporter(args) -> None:
     base = ouvrir_base(args.base)
-    curseur = base.execute("SELECT * FROM derniers_prix ORDER BY enseigne, nom")
+    if args.offres:
+        curseur = base.execute(
+            "SELECT enseigne, produit, description, contenance, prix, prix_normal, promo, "
+            "prix_unitaire, debut, fin, catalogue, page, source, url "
+            "FROM offres ORDER BY enseigne, fin DESC, produit")
+    else:
+        curseur = base.execute("SELECT * FROM derniers_prix ORDER BY enseigne, nom")
     colonnes = [c[0] for c in curseur.description]
     lignes = curseur.fetchall()
     with open(args.sortie, "w", newline="", encoding="utf-8") as f:
@@ -1163,9 +1473,12 @@ def main(argv=None) -> None:
                    help="ne pas relever à nouveau une fiche vue depuis moins de N heures")
     s.add_argument("--fraicheur-rayons", type=float, default=24 * 7,
                    help="ne pas relire un rayon lu depuis moins de N heures (défaut : 7 jours)")
-    s = sous.add_parser("exporter", parents=[commun], help="exporte les derniers prix")
+    s = sous.add_parser("exporter", parents=[commun],
+                        help="exporte les derniers prix, ou les offres des dépliants")
     s.add_argument("--format", choices=["csv", "json"], default="csv")
     s.add_argument("--sortie", default="produits.csv")
+    s.add_argument("--offres", action="store_true",
+                   help="exporte les offres des dépliants (table offres) au lieu des prix")
     args = analyseur.parse_args(argv)
 
     if args.commande == "exporter":

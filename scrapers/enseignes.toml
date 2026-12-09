@@ -20,6 +20,8 @@
 # attendre       mode navigateur : élément CSS dont on attend l'apparition avant
 #                de lire la page (contenu chargé après coup par JavaScript)
 # attente        mode navigateur : délai maximal d'attente en secondes (défaut 10)
+# categorie      mode offres : catégorie d'enseignes à garder (Biscuit : 1 = supermarchés)
+# exclure_enseignes  mode offres : identifiants d'enseignes à ignorer
 
 [auchan]
 nom = "Auchan"
@@ -58,6 +60,20 @@ depart = ["https://www.aldi.lu/produits.html"]
 depart_fichier = "aldi_rayons.txt"
 motif_rayon = '^https://www\.aldi\.lu/produits/[a-z0-9-]+(/[a-z0-9-]+)*\.html$'
 signature = "__NEXT_DATA__"
+
+# Biscuit : agrégateur des dépliants promotionnels (Cactus, Delhaize, Lidl, Aldi,
+# Colruyt…). Chaque offre du dépliant est structurée : produit, prix, prix normal,
+# contenance, type de promotion, dates. Les offres vont dans la table « offres »,
+# à part des catalogues complets. Attention : les CGU de Biscuit interdisent
+# l'extraction de leurs contenus sans autorisation expresse.
+[biscuit]
+nom = "Biscuit"
+mode = "offres"
+base = "https://www.biscuit-app.lu"
+depart = ["https://www.biscuit-app.lu/catalogues"]
+signature = "__NUXT_DATA__"
+categorie = 1
+exclure_enseignes = [29]   # Belle Étoile : magazine d'un centre commercial
 
 # Enseignes sans collecte automatique (constat de novembre 2026) :
 #   Leclerc   le drive de Foetz bloque les scripts : passer par les marque-pages
