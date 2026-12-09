@@ -12,8 +12,21 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SNAPSHOT = ROOT / "data" / "snapshots" / "2026-11-29"
-SHOPS = ("auchan", "luxcaddy")
+SNAPSHOTS = ROOT / "data" / "snapshots"
+NOT_SHOPS = {"promos", "offres"}  # files of a snapshot that are not shop catalogues
+
+
+def shop_files(snapshot: Path) -> list[Path]:
+    """Catalogue files of a snapshot: one CSV per shop, whatever the shops are."""
+    return sorted(f for f in Path(snapshot).glob("*.csv") if f.stem not in NOT_SHOPS)
+
+
+def latest_snapshot(root: Path = SNAPSHOTS) -> Path:
+    """Most recent snapshot folder that contains shop catalogues (not only leaflet offers)."""
+    folders = sorted((d for d in root.iterdir() if d.is_dir() and shop_files(d)), reverse=True)
+    if not folders:
+        raise FileNotFoundError(f"no snapshot with shop catalogues in {root}")
+    return folders[0]
 
 # "19.80 €/kg", "58.53 €/l", "0.99 €/pce"
 _UNIT_PRICE = re.compile(r"(\d+(?:[.,]\d+)?)\s*€\s*/\s*(kg|l|pce)\b", re.I)
@@ -45,12 +58,19 @@ def parse_size(text: str) -> tuple[float | None, str | None]:
     return _number(match.group(1)) * factor, base
 
 
-def load_catalog(snapshot: Path = DEFAULT_SNAPSHOT, shops: tuple[str, ...] = SHOPS) -> pd.DataFrame:
-    """One row per product with numeric price, unit price and size."""
+def load_catalog(snapshot: Path | None = None, shops: tuple[str, ...] | None = None) -> pd.DataFrame:
+    """One row per product with numeric price, unit price and size.
+
+    By default: every shop of the most recent snapshot, so a new shop needs no code change.
+    """
+    snapshot = Path(snapshot) if snapshot else latest_snapshot()
+    files = shop_files(snapshot)
+    if shops:
+        files = [f for f in files if f.stem in shops]
     frames = []
-    for shop in shops:
-        raw = pd.read_csv(Path(snapshot) / f"{shop}.csv", dtype=str).fillna("")
-        raw["shop"] = shop
+    for file in files:
+        raw = pd.read_csv(file, dtype=str).fillna("")
+        raw["shop"] = file.stem
         frames.append(raw)
     raw = pd.concat(frames, ignore_index=True)
 

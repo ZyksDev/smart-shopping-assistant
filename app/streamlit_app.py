@@ -13,7 +13,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from llm.catalog import load_catalog  # noqa: E402
+from llm.catalog import latest_snapshot, load_catalog, shop_files  # noqa: E402
 from llm.pipeline import compare  # noqa: E402
 from llm.retrieval import ProductIndex, default_embedder  # noqa: E402
 
@@ -28,7 +28,9 @@ def get_index() -> ProductIndex:
 
 
 st.title("Smart Shopping Assistant")
-st.caption("Compare a shopping list across Luxembourg shops · snapshot of 29 Nov 2026 (Auchan, Luxcaddy)")
+SNAPSHOT = latest_snapshot()
+st.caption(f"Compare a shopping list across Luxembourg shops · snapshot {SNAPSHOT.name} ("
+           + ", ".join(f.stem.capitalize() for f in shop_files(SNAPSHOT)) + ")")
 
 with st.sidebar:
     st.header("Settings")
