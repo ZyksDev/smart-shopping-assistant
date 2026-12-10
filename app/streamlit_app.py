@@ -51,8 +51,10 @@ with st.sidebar:
     if USE_LLM:
         use_llm = st.toggle("Mistral chooses the products", value=True,
                             help="Off: the most similar product is taken, as without a GPU.")
-        st.info("FAISS finds the candidates of each shop, then Mistral 7B (4-bit) chooses the "
-                "product that is the item, or none. Prices are compared per kg, litre or piece.")
+        st.info("FAISS finds the candidates of each shop. Mistral 7B (4-bit) then checks them one by "
+                "one (up to 3) with the few-shot prompt of our evaluation, and keeps the first it "
+                "accepts; if it rejects them all, the item counts as not found. Prices are compared "
+                "per kg, litre or piece.")
     else:
         use_llm = False
         st.info("Without a GPU: FAISS finds the candidates of each shop and the most similar one is "
@@ -65,7 +67,7 @@ shopping_list = st.text_area("Shopping list", EXAMPLE, height=160,
 if st.button("Compare prices", type="primary") and shopping_list.strip():
     index = get_index()
     chooser = get_chooser() if use_llm else None
-    with st.spinner("Mistral is choosing the products…" if chooser else "Searching…"):
+    with st.spinner("Mistral is checking the candidates (about 3 s per product)…" if chooser else "Searching…"):
         result = compare(shopping_list, index, k=k, min_score=min_score, chooser=chooser)
     st.caption(f"Products chosen by: **{result['chosen_by']}**")
     shops = list(result["totals"])
@@ -114,7 +116,8 @@ if st.button("Compare prices", type="primary") and shopping_list.strip():
         row = {"Item": line["item"], "Compared on": basis(line)}
         for shop in shops:
             choice = line["shops"][shop]
-            row[f"{shop.capitalize()} product"] = pack(choice) if choice else "—"
+            rejected = bool(line.get("checks", {}).get(shop))
+            row[f"{shop.capitalize()} product"] = pack(choice) if choice else ("✗ no match (Mistral)" if rejected else "—")
             row[f"{shop.capitalize()} €"] = choice["line_cost"] if choice else float("nan")
         rows.append(row)
     st.subheader("Selected products")
@@ -133,6 +136,9 @@ if st.button("Compare prices", type="primary") and shopping_list.strip():
             for column, shop in zip(st.columns(len(shops)), shops):
                 choice = line["shops"][shop]
                 column.caption(shop.capitalize())
+                for check in line.get("checks", {}).get(shop, []):
+                    mark = "✓ kept" if check["kept"] else "✗ rejected"
+                    column.write(f"Mistral {mark} ({check['answer']}): {check['product']}")
                 if choice:
                     column.dataframe(pd.DataFrame(choice["candidates"]), hide_index=True)
                 else:

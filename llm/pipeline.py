@@ -2,8 +2,9 @@
 
 - the list is split on commas and new lines (Mistral list parsing: #100, #109);
 - FAISS returns the k most similar products of each shop; then either Mistral
-  chooses among them (`chooser`, #101, #111) or, without a GPU, the most similar
-  product is taken, preferring the package size the item asks for;
+  checks them one by one and keeps the first it accepts (`chooser`, #101, #111)
+  or, without a GPU, the most similar product is taken, preferring the package
+  size the item asks for;
 - every item is compared on the same quantity in every shop, through the price per
   kg, litre or piece (the basket calculator with promotions comes with #6, #114).
 The output format stays the same when those steps are plugged in.
@@ -112,19 +113,21 @@ def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: floa
             chooser=None) -> dict:
     """Match every item in every shop, then total the items found in all shops.
 
-    `chooser`: an object with `choose(item_text, candidates) -> position or None`,
-    e.g. `llm.chooser.MistralChooser`. None keeps the similarity rule.
+    `chooser`: an object with `choose(item_text, candidates) -> position or None`
+    and an optional `trace` of what it checked, e.g. `llm.chooser.MistralChooser`.
+    None keeps the similarity rule.
     """
     shops = list(index.indexes)
     lines, unmatched = [], []
     for item in parse_list(shopping_list):
-        line = {"item": item.text, "quantity": item.quantity, "shops": {}}
+        line = {"item": item.text, "quantity": item.quantity, "shops": {}, "checks": {}}
         for shop in shops:
             candidates = index.search(item.text, shop, k)
             candidates = candidates[candidates["score"] >= min_score]
             if chooser is not None:
                 position = chooser.choose(item.text, candidates)
                 best = None if position is None else candidates.iloc[position]
+                line["checks"][shop] = list(getattr(chooser, "trace", []))
             else:
                 best = pick(candidates, item.text)
             if best is None:

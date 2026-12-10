@@ -41,6 +41,9 @@ def test_parse_size():
     assert parse_size("75cl") == (0.75, "l")
     assert parse_size("1 pce") == (1.0, "pce")
     assert parse_size("bananes") == (None, None)
+    assert parse_size("6x1l") == (6.0, "l")
+    assert parse_size("Crème dessert 4 x 125 g") == (0.5, "kg")
+    assert parse_size("5x100g")[0] == pytest.approx(0.5)
 
 
 def test_parse_list():
