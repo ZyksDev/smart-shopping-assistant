@@ -4,7 +4,9 @@
 
 The first start builds the FAISS indexes (a few minutes); later starts reuse them.
 Set EMBEDDER=tfidf to run without downloading the embedding model.
+Set LLM=mistral to let Mistral choose the products (needs a GPU: see app/app_demo.ipynb).
 """
+import os
 import sys
 from pathlib import Path
 
@@ -27,6 +29,15 @@ def get_index() -> ProductIndex:
     return ProductIndex.load_or_build(load_catalog(), default_embedder())
 
 
+USE_LLM = os.environ.get("LLM", "").lower() == "mistral"
+
+
+@st.cache_resource(show_spinner="Loading Mistral 7B (4-bit)…")
+def get_chooser():
+    from llm.chooser import MistralChooser
+    return MistralChooser()
+
+
 st.title("Smart Shopping Assistant")
 SNAPSHOT = latest_snapshot()
 st.caption(f"Compare a shopping list across Luxembourg shops · snapshot {SNAPSHOT.name} ("
@@ -37,16 +48,26 @@ with st.sidebar:
     k = st.slider("Candidates per shop", 1, 20, 5)
     min_score = st.slider("Minimum similarity", 0.0, 1.0, 0.3, 0.05,
                           help="Below this score an item counts as not found in that shop.")
-    st.info("Provisional pipeline: the list is split on commas and lines, and each item takes "
-            "the most similar product, preferring the size you ask for. The Mistral steps will "
-            "replace both.")
+    if USE_LLM:
+        use_llm = st.toggle("Mistral chooses the products", value=True,
+                            help="Off: the most similar product is taken, as without a GPU.")
+        st.info("FAISS finds the candidates of each shop, then Mistral 7B (4-bit) chooses the "
+                "product that is the item, or none. Prices are compared per kg, litre or piece.")
+    else:
+        use_llm = False
+        st.info("Without a GPU: FAISS finds the candidates of each shop and the most similar one is "
+                "taken, preferring the size you ask for. Run with LLM=mistral on a GPU to let "
+                "Mistral choose.")
 
 shopping_list = st.text_area("Shopping list", EXAMPLE, height=160,
                              help="One item per line or separated by commas. '2x' sets a quantity.")
 
 if st.button("Compare prices", type="primary") and shopping_list.strip():
     index = get_index()
-    result = compare(shopping_list, index, k=k, min_score=min_score)
+    chooser = get_chooser() if use_llm else None
+    with st.spinner("Mistral is choosing the products…" if chooser else "Searching…"):
+        result = compare(shopping_list, index, k=k, min_score=min_score, chooser=chooser)
+    st.caption(f"Products chosen by: **{result['chosen_by']}**")
     shops = list(result["totals"])
 
     if result["cheapest"]:
