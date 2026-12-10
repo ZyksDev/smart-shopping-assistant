@@ -1,9 +1,9 @@
 """`compare(shopping_list)`: from a free-text list to one basket total per shop (issue #108).
 
-Provisional MVP version, without the LLM:
-- the list is split on commas and new lines (Mistral will interpret it: #100, #109);
-- each item takes the most similar product of each shop, preferring the package
-  size the item asks for (Mistral will choose among the candidates: #101, #111);
+- the list is split on commas and new lines (Mistral list parsing: #100, #109);
+- FAISS returns the k most similar products of each shop; then either Mistral
+  chooses among them (`chooser`, #101, #111) or, without a GPU, the most similar
+  product is taken, preferring the package size the item asks for;
 - every item is compared on the same quantity in every shop, through the price per
   kg, litre or piece (the basket calculator with promotions comes with #6, #114).
 The output format stays the same when those steps are plugged in.
@@ -108,8 +108,13 @@ def normalise(line: dict, item: Item) -> None:
         c["line_cost"] = round(prices[shop][0] * basis * item.quantity, 2)
 
 
-def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: float = 0.3) -> dict:
-    """Match every item in every shop, then total the items found in all shops."""
+def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: float = 0.3,
+            chooser=None) -> dict:
+    """Match every item in every shop, then total the items found in all shops.
+
+    `chooser`: an object with `choose(item_text, candidates) -> position or None`,
+    e.g. `llm.chooser.MistralChooser`. None keeps the similarity rule.
+    """
     shops = list(index.indexes)
     lines, unmatched = [], []
     for item in parse_list(shopping_list):
@@ -117,7 +122,11 @@ def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: floa
         for shop in shops:
             candidates = index.search(item.text, shop, k)
             candidates = candidates[candidates["score"] >= min_score]
-            best = pick(candidates, item.text)
+            if chooser is not None:
+                position = chooser.choose(item.text, candidates)
+                best = None if position is None else candidates.iloc[position]
+            else:
+                best = pick(candidates, item.text)
             if best is None:
                 line["shops"][shop] = None
                 continue
@@ -138,6 +147,7 @@ def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: floa
     comparable = [line for line in lines if all(line["shops"].values())]
     totals = {shop: round(sum(line["shops"][shop]["line_cost"] for line in comparable), 2) for shop in shops}
     result = {"lines": lines, "unmatched": unmatched, "compared_items": len(comparable),
+              "chosen_by": getattr(chooser, "name", "similarity") if chooser is not None else "similarity",
               "totals": totals, "cheapest": None, "savings_eur": 0.0, "savings_pct": 0.0}
     if comparable:
         cheapest = min(totals, key=totals.get)
