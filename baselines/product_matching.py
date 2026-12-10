@@ -54,6 +54,32 @@ def match_products(product_name, candidates, limit=5):
 
     return matches
 
+def match_products_levenshtein(product_name, candidates, limit=5):
+    """Find similar products using Levenshtein similarity."""
+
+    normalized_name = normalize_product_name(product_name)
+
+    normalized_candidates = [
+        normalize_product_name(candidate)
+        for candidate in candidates
+    ]
+
+    results = process.extract(
+        normalized_name,
+        normalized_candidates,
+        scorer=fuzz.ratio,
+        limit=limit
+    )
+
+    matches = []
+
+    for normalized_candidate, score, index in results:
+        matches.append({
+            "product": candidates[index],
+            "score": score
+        })
+
+    return matches
 
 if __name__ == "__main__":
 

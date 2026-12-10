@@ -1,0 +1,5 @@
+,RapidFuzz,Levenshtein,TF-IDF,Mistral 7B 4-bit zero-shot,Mistral 7B 4-bit few-shot
+Accuracy,0.71,0.79,0.83,0.73,0.76
+Precision,0.681,0.789,0.857,0.889,0.932
+Recall,1.0,0.903,0.871,0.645,0.661
+F1-score,0.81,0.842,0.864,0.748,0.774

@@ -1,0 +1,51 @@
+query,query_brand,query_unit,candidate,candidate_brand,candidate_unit,similarity_score,label
+Crème dessert vanille 8x125g,Danette,8x125g,Crème Dessert Vanille,Elle&Vire,4 x 125 g,77.55,2.0
+Bio Granola Chocolat 300g,Nutridia,300g,Granola Chocolat Noir,Le Moulin,300 g,69.57,2.0
+Vinaigre de Pommes 75cl,Pundel,75cl,Vinaigre de Pomme,Beutelsbacher,750 ml,85.0,2.0
+Bio Aloe Vera,,,Bio Aloe Vera,Grosbusch,125 g,100.0,1.0
+Bio Amandes décortiquées 200g,Biog,200g,Amandes décortiquées Bio,Grosbusch,200 g,90.57,2.0
+Lait demi-écrémé UHT bio 6x50cl,Lactel,6x50cl,Lactel lait UHT bio demi-écrémé,Lactel,500 ml,74.19,2.0
+Coeur de Tournesol 1l,Lesieur,1l,Pain de Seigle Tournesol,Biona,500 pce,66.67,0.0
+Barre de chocolat cacahuètes caramel 40g,Knoppers,40g,Barres chocolat noir et cacahuète,Taste of Nature,40 g,71.23,0.0
+Noisettes Entières 200g,Ja!,200g,Cornets Noisettes,Luxlait,6 x 120 ml,65.0,0.0
+Riz Complet 500g,Auchan Bio,500g,Riz Complet,Uncle Ben's,500 g,81.48,2.0
+Mascarpone 250g,Auchan,250g,Mascarpone 250gr,Galbani,250 g,96.77,2.0
+Boisson au riz coco 1l,Auchan Bio,1l,Boisson aux fruits,Capri-sun,33 ml,65.0,0.0
+Purée de courgettes 400g,Florette,400g,Purée de Tomates,Gut & Günstig,500 g,65.0,0.0
+Olives Vertes Dénoyautées 920g,Auchan,920g,Olives Vertes Dénoyautées,Crespo,387 g,90.91,2.0
+Huile de Lin Vierge 25cl,BioPlanète,25cl,Huile d'Olive Vierge,Ethiquable,500 ml,68.18,0.0
+Légumes pour wok 750g,Auchan,750g,Légumes pour wok,Chao'An,1 pce,86.49,2.0
+Bifana de Porc Marinée 200g,La Provençale,200g,Bifana Porc Marinée,Cobolux,300 g,82.61,2.0
+Sauce Soja Sucrée 250ml,Suzi Wan,250ml,Sauce Soja Sucrée,Lima,250 ml,85.0,2.0
+Poivrons rouges 1kg,,1kg,Poivron rouge,,250 g,81.25,2.0
+Farine à pizza type 00 1kg,Francine,1kg,Farine à Pizza,Le Moulin,1000 g,65.0,0.0
+Fromage à gratin 30%MG 250g,Ja!,250g,Fromage frais 500gr,Luxlait,500 g,65.22,0.0
+Bio Purée de Noix de Cajou 250g,Terra Sana,250g,Beurre de Noix de Cajou,Biona,170 g,66.67,2.0
+Pilons de Poulet 1kg,,1kg,Filet de Poulet,Kirsch Le Boucher,275 g,68.57,0.0
+Mayonnaise aux oeufs 100ml,Thomy,100ml,Mayonnaise aux Oeufs,Moutarderie De Luxembourg,400 g,65.22,2.0
+Pizza Margherita 410g,Gustavo Gusto,410g,Pizza Margherita,Dr Oetker,265 g,86.49,2.0
+Confiture Mirabelles 370g,Bonne Maman,370g,Confiture Myrtilles,Autisme Luxembourg,250 g,72.73,0.0
+Barre protéinée 50g,Mars,50g,Mars Hi protéines bar,MARS INC,59 g,65.0,2.0
+Fromage feta AOP 400g,Lesvos,400g,Tarte au Fromage 4P,Panelux,1100 g,65.0,0.0
+Pépites de Chocolat au Lait 100g,Vahine,100g,Pépites de Chocolat au Lait,Vahiné,100 g,91.53,1.0
+Boisson aux fruits multifruits 2l,Auchan,2l,Boisson aux fruits,Capri-sun,33 ml,70.59,2.0
+Confiture Châtaignes 370g,Bonne Maman,370g,Confiture Cerises,Autisme Luxembourg,250 g,66.67,0.0
+Chocolat Noir 75% Belize 100g,Genaveh,100g,Chocolat Noir 70%,Les Chocolats de Pauline,80 g,69.57,0.0
+Cumin moulu 40g,Ducros,40g,Cumin Moulu,Ducros,40 g,76.92,1.0
+Clémentines Corse 1kg,,1kg,Clémentines Feuille,Grosbusch,1000 g,65.0,0.0
+Poivre Gris Moulu 36g,Auchan,36g,Poivre Blanc Moulu,Ducros,36 g,66.67,0.0
+Champignons Emincés 400g,Auchan Bio,400g,Champignons Emincés,Gut & Günstig,280 g,88.37,2.0
+Cacahuètes Salées 500g,Lorenz,500g,Cacahuètes salées,Ültje,180 g,82.05,2.0
+Gros Sel de Guérande 800g,Le Guerandais,800g,Fleur de Sel de Guérande,Terre Exotique,100 g,69.39,2.0
+Vinaigre 1l,Melfor,1l,Vinaigre de Vin,Pundel,750 ml,69.23,2.0
+Pommes Golden Rosé 4 Fruits,Grosbusch,,Pommes Golden,,1000 g,65.0,0.0
+Chili Con Carne 300g,Auchan,300g,Chili Con Carne,Erasco,800 g,85.71,2.0
+Petits Pains au Lait 250g,Schwan,250g,Pains au Lait,Schwan,280 g,68.42,2.0
+Noix de Cajou Naturelles 125g,Auchan Bio,125g,Noix de Cajou Curry/Sel,Ateliers du Tricentenaire,150 g,69.23,0.0
+Lentilles Vertes 500g,Auchan,500g,Lentilles Vert Delices,Davert,500 g,69.77,1.0
+Noix de Cajou Curry 200g,Grosbusch,200g,Noix de Cajou Curry/Sel,Ateliers du Tricentenaire,150 g,80.85,0.0
+Mini fromage x3 150g,Caprice des Dieux,150g,Mini Mozzarella 150g,Galbani,150 g,65.0,0.0
+Bio Graines de Tournesol 250g,Verival,250g,Graines de Tournesol Bio,Grosbusch,150 g,90.57,2.0
+Clémentine bio 1kg,Auchan Bio,1kg,Clémentines,,1000 g,68.97,2.0
+Bio Graines de Tournesol 500g,Davert,500g,Graines de Tournesol Bio,Grosbusch,150 g,90.57,2.0
+Sirop de grenadine 70cl,La Maison Guiot,70cl,Sirop grenadine,Bigallet,1000 ml,78.95,2.0
