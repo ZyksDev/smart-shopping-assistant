@@ -1,6 +1,8 @@
-from baselines.product_matching import match_products
+from baselines.product_matching import (
+    match_products,
+    match_products_levenshtein
+)
 from baselines.product_matching_tfidf import match_products_tfidf
-
 
 product = "Coca Cola Zero 1.5L"
 
@@ -16,6 +18,9 @@ candidates = [
 rapidfuzz_results = match_products(product, candidates)
 tfidf_results = match_products_tfidf(product, candidates)
 
+levenshtein_results = match_products_levenshtein(
+    product, candidates
+)
 
 print("Original product:", product)
 print("\n--- RAPIDFUZZ ---")
@@ -29,8 +34,13 @@ print("\n--- TF-IDF ---")
 for result in tfidf_results:
     print(f"{result['product']}: {result['score']:.2f}%")
 
+print("\n--- LEVENSHTEIN ---")
+
+for result in levenshtein_results:
+    print(f"{result['product']}: {result['score']:.2f}%")
 
 print("\n--- TOP MATCH COMPARISON ---")
 
 print("RapidFuzz:", rapidfuzz_results[0]["product"])
 print("TF-IDF:", tfidf_results[0]["product"])
+print("Levenshtein:", levenshtein_results[0]["product"])
