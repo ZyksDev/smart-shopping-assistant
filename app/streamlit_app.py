@@ -69,21 +69,39 @@ if st.button("Compare prices", type="primary") and shopping_list.strip():
             return f"{name} {size}"
         return name
 
+    def basis(line: dict) -> str:
+        """Quantity the item is compared on, e.g. '1 l', '250 g', '2 pce'."""
+        if not line["basis"]:
+            return "pack price ⚠"
+        quantity, unit = line["basis"]
+        quantity *= line["quantity"]
+        if unit == "kg" and quantity < 1:
+            return f"{quantity * 1000:g} g"
+        if unit == "l" and quantity < 1:
+            return f"{quantity * 100:g} cl"
+        return f"{quantity:g} {unit}"
+
+    def pack(choice: dict) -> str:
+        """'Eau minérale 1 l · 0.33 € (0.33 €/l)'."""
+        text = f"{label(choice)} · {choice['price']:.2f} €"
+        if choice.get("unit_price") and choice.get("unit"):
+            text += f" ({choice['unit_price']:.2f} €/{choice['unit']})"
+        return text
+
     rows = []
     for line in result["lines"]:
-        row = {"Item": line["item"], "Qty": line["quantity"]}
+        row = {"Item": line["item"], "Compared on": basis(line)}
         for shop in shops:
             choice = line["shops"][shop]
-            row[f"{shop.capitalize()} product"] = label(choice) if choice else "—"
-            row[f"{shop.capitalize()} €"] = choice["line_total"] if choice else float("nan")
-        row["Same size"] = {True: "✓", False: "⚠ differs", None: "?"}[line["same_size"]]
+            row[f"{shop.capitalize()} product"] = pack(choice) if choice else "—"
+            row[f"{shop.capitalize()} €"] = choice["line_cost"] if choice else float("nan")
         rows.append(row)
     st.subheader("Selected products")
     euro = {f"{s.capitalize()} €": st.column_config.NumberColumn(format="%.2f €") for s in shops}
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config=euro)
-    if any(line["same_size"] is False for line in result["lines"]):
-        st.caption("⚠ differs: the products chosen in each shop do not have the same package size, "
-                   "so their prices are not directly comparable. The Mistral matching step will handle this.")
+    st.caption("Every item is compared on the same quantity in every shop: the size you ask for, otherwise "
+               "the median pack size, priced with each shop's price per kg, litre or piece. "
+               "'pack price ⚠' means the shops do not share a unit, so their pack prices are compared as they are.")
 
     if result["unmatched"]:
         st.warning("Not found in every shop (left out of the totals): " + ", ".join(result["unmatched"]))

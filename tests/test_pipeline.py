@@ -79,3 +79,16 @@ def test_same_size_flags_different_packages():
     assert same_size([{"size": "1l", "name": ""}, {"size": "1000 ml", "name": ""}]) is True
     assert same_size([{"size": "250g", "name": ""}, {"size": "500 g", "name": ""}]) is False
     assert same_size([{"size": "", "name": "Bananes 5 doigts"}, {"size": "1000 g", "name": ""}]) is None
+
+
+def test_items_are_compared_on_the_same_quantity():
+    """1 l at 0.33 € must beat 8 l at 5.49 € per litre only if it is cheaper per litre."""
+    rows = [("auchan", "E1", "Eau minérale 8l", "", "8l", 5.49, 0.69, "l"),
+            ("aldi", "E2", "Eau minérale 1 l", "", "1 l", 0.33, 0.33, "l")]
+    catalog = pd.DataFrame(rows, columns=["shop", "reference", "name", "brand", "size", "price", "unit_price", "unit"])
+    catalog["product_id"], catalog["url"] = catalog["shop"] + "-" + catalog["reference"], ""
+    index = ProductIndex.build(catalog, TfidfEmbedder(dims=4))
+    result = compare("eau minérale 6l", index, k=1, min_score=0.0)
+    assert result["lines"][0]["basis"] == (6.0, "l")
+    assert result["totals"] == {"auchan": round(0.69 * 6, 2), "aldi": round(0.33 * 6, 2)}
+    assert result["cheapest"] == "aldi"

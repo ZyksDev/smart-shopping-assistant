@@ -4,7 +4,8 @@ Provisional MVP version, without the LLM:
 - the list is split on commas and new lines (Mistral will interpret it: #100, #109);
 - each item takes the most similar product of each shop, preferring the package
   size the item asks for (Mistral will choose among the candidates: #101, #111);
-- totals are plain sums (the basket calculator with promotions comes with #6, #114).
+- every item is compared on the same quantity in every shop, through the price per
+  kg, litre or piece (the basket calculator with promotions comes with #6, #114).
 The output format stays the same when those steps are plugged in.
 """
 from __future__ import annotations
@@ -69,6 +70,44 @@ def same_size(choices: list[dict]) -> bool | None:
     return all(u == unit and abs(q - first) <= 0.1 * first for q, u in rest)
 
 
+def unit_price_of(choice: dict) -> tuple[float | None, str | None]:
+    """Price per kg, litre or piece: the shop's own figure, else computed from the pack size."""
+    if choice["unit_price"] and choice["unit"]:
+        return choice["unit_price"], choice["unit"]
+    size, unit = parse_size(choice["size"] or choice["name"])
+    if size:
+        return round(choice["price"] / size, 4), unit
+    return None, None
+
+
+def normalise(line: dict, item: Item) -> None:
+    """Cost of the same quantity in every shop.
+
+    The quantity is the size the item asks for ('lait 1l' -> 1 l), else the median pack
+    size of the chosen products. When the shops do not share a unit (kg against piece)
+    or a unit price is missing, the line falls back to pack prices and says so.
+    """
+    choices = {shop: c for shop, c in line["shops"].items() if c}
+    prices = {shop: unit_price_of(c) for shop, c in choices.items()}
+    units = {unit for _, unit in prices.values()}
+    if not choices or any(p is None for p, _ in prices.values()) or len(units) != 1:
+        line["basis"] = None
+        for c in choices.values():
+            c["line_cost"] = c["line_total"]
+        return
+    unit = units.pop()
+    wanted, wanted_unit = parse_size(item.text)
+    if wanted and wanted_unit == unit:
+        basis = wanted
+    else:
+        sizes = sorted(q for q, u in (parse_size(c["size"] or c["name"]) for c in choices.values()) if q and u == unit)
+        basis = sizes[len(sizes) // 2] if sizes else 1.0
+    line["basis"] = (basis, unit)
+    for shop, c in choices.items():
+        c["unit_price"], c["unit"] = prices[shop]
+        c["line_cost"] = round(prices[shop][0] * basis * item.quantity, 2)
+
+
 def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: float = 0.3) -> dict:
     """Match every item in every shop, then total the items found in all shops."""
     shops = list(index.indexes)
@@ -93,10 +132,11 @@ def compare(shopping_list: str, index: ProductIndex, k: int = 5, min_score: floa
         if any(choice is None for choice in line["shops"].values()):
             unmatched.append(item.text)
         line["same_size"] = same_size([c for c in line["shops"].values() if c])
+        normalise(line, item)
         lines.append(line)
 
     comparable = [line for line in lines if all(line["shops"].values())]
-    totals = {shop: round(sum(line["shops"][shop]["line_total"] for line in comparable), 2) for shop in shops}
+    totals = {shop: round(sum(line["shops"][shop]["line_cost"] for line in comparable), 2) for shop in shops}
     result = {"lines": lines, "unmatched": unmatched, "compared_items": len(comparable),
               "totals": totals, "cheapest": None, "savings_eur": 0.0, "savings_pct": 0.0}
     if comparable:
