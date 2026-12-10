@@ -4,18 +4,19 @@ All data comes from public product pages and leaflets of Luxembourg shops. It co
 
 ## Layout
 
-| Folder | Content | In git |
+| Path | Content | In git |
 |---|---|---|
 | `raw/` | Scraper working area: SQLite database and CSV exports, rewritten at every run. Never edited by hand. | No |
-| `snapshots/<YYYY-MM-DD>/` | Frozen copy of one collection, one CSV per shop, plus the promotions. | Yes |
-| `processed/` | Cleaned dataset built from a snapshot: `products_v1.parquet` (issue #4). | Yes |
-| `annotations/` | Hand-labelled test sets: promotions, product pairs, shopping lists. | Yes |
+| `snapshots/<YYYY-MM-DD>/` | Frozen copy of one collection: one CSV per shop, the promotions, or the leaflet offers. | Yes |
+| `product_matching_*.csv` | Product pairs: candidates generated for annotation (`pairs_to_annotate`), the 150 hand-labelled pairs (`annotation_sample`), split into 50 tuning and 100 test pairs (`tuning`, `test`). Labels follow `docs/annotation_guidelines.md` | Yes |
+| `promotion_ground_truth.csv` | Hand-labelled promotion texts for the regex parser | Yes |
+| `index/` | FAISS indexes built by `python -m llm.retrieval` | No |
 
 Rules:
 
 - A snapshot folder is **never modified**. A new collection goes into a new dated folder (`freeze_snapshot.py` refuses to overwrite one).
 - Every experiment uses the same snapshot, so that results stay comparable.
-- Cleaning never edits a snapshot: it reads it and writes to `processed/`.
+- Code never edits a snapshot: `llm/catalog.py` reads the most recent one and parses prices and sizes in memory.
 
 ## Snapshot `2026-11-29` (v1)
 
@@ -56,7 +57,7 @@ All 168 rows are Aldi price reductions, from `prix_normal` to `prix_promo`. No p
 
 ## Snapshot `2026-12-10` (v2)
 
-Same `auchan.csv` and `luxcaddy.csv` as v1, plus `aldi.csv`: 2,196 Aldi products collected on 29 Nov 2026. Aldi prices already include its price reductions (see `promos.csv` of v1). The app loads every shop of the most recent snapshot, so v2 is what it compares.
+Same `auchan.csv`, `luxcaddy.csv` and `promos.csv` as v1, plus `aldi.csv`: 2,196 Aldi products collected on 29 Nov 2026. Aldi prices already include its price reductions (see `promos.csv` of v1). The app loads every shop of the most recent snapshot, so v2 is what it compares.
 
 ## Snapshot `2026-12-09`: leaflet offers
 
@@ -91,7 +92,7 @@ The proposal named Cactus, Delhaize and Auchan. Delhaize and Cactus publish no o
 - v1 contains no promotion text: the Auchan collection predates promotion extraction, Luxcaddy recorded no promotion, and the Aldi promotions are price reductions without text. Promotion texts come from the leaflet offers of 2026-12-09, for other chains.
 - No barcode is available, so matching products across shops relies on their names and on hand-labelled pairs.
 - Categories: Auchan's can be read from the URL; Luxcaddy's are not in the export (issue #7).
-- Both catalogues include non-food products (garden, toys): cleaning marks them with `in_scope` (issue #4).
+- The catalogues include non-food products (garden, toys). They are not filtered yet: the planned `in_scope` column (issue #4) was not built.
 
 ## Creating a new snapshot
 

@@ -24,8 +24,16 @@ rapidfuzz
 pytest
 beautifulsoup4
 
+# Scraper, Aldi only (pages rendered in a browser): then run `playwright install chromium`
+playwright
+
 # Retrieval and demo
 faiss-cpu
 sentence-transformers
 streamlit
 pyarrow
+
+# Mistral 7B 4-bit (needs a CUDA GPU, e.g. Google Colab T4)
+transformers
+accelerate
+bitsandbytes

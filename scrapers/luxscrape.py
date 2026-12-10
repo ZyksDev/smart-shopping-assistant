@@ -699,8 +699,12 @@ def departs(cfg: dict) -> list[str]:
     if cfg.get("depart_fichier"):
         chemin = Path(cfg["depart_fichier"])
         chemin = chemin if chemin.is_absolute() else ICI / chemin
-        urls += [l.strip() for l in chemin.read_text(encoding="utf-8").splitlines()
-                 if l.strip() and not l.lstrip().startswith("#")]
+        if chemin.is_file():
+            urls += [l.strip() for l in chemin.read_text(encoding="utf-8").splitlines()
+                     if l.strip() and not l.lstrip().startswith("#")]
+        else:
+            print(f"  {chemin.name} introuvable : seules les pages « depart » servent de départ.",
+                  file=sys.stderr)
     return list(dict.fromkeys(urls))
 
 
