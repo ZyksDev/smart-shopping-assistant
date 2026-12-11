@@ -8,7 +8,7 @@
 | `freeze_offers.py` | Freezes the leaflet offers (`collecter biscuit`) into `data/snapshots/<date>/offres.csv` |
 | `validate_snapshot.py` | Checks a snapshot before it is committed (issues #12 and #24) |
 
-Requirements: Python ≥ 3.11 (`tomllib`), `requests` and `beautifulsoup4` for the scraper, `pandas` for the validation. All are in the root `requirements.txt`.
+Requirements: Python ≥ 3.11 (`tomllib`), `requests` and `beautifulsoup4` for the scraper, `pandas` for the validation. All are in the root `requirements.txt`. Aldi pages are rendered in a browser: it also needs `playwright install chromium`, and reads its category pages from `aldi_rayons.txt` (one URL per line) when the site menu is not in the HTML.
 
 ## Collecting
 

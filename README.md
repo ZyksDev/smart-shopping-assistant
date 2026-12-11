@@ -18,6 +18,8 @@ shopping list ─► parse items ─► FAISS search per shop ─► Mistral che
 | Compare | Every shop is compared on the same quantity through unit prices (€/kg, €/l, €/piece). The basket only counts items found in every shop | `llm/pipeline.py` |
 | Display | Streamlit table per item and per shop, totals, savings, and Mistral's kept and rejected candidates | `app/streamlit_app.py` |
 
+Step by step, with the settings and the output of each step: [docs/how_the_app_works.md](docs/how_the_app_works.md).
+
 ## Run it
 
 Python 3.11 or newer.
@@ -96,7 +98,7 @@ baselines/    classical matching (RapidFuzz, Levenshtein, TF-IDF), keyword searc
 evaluation/   evaluation scripts, notebooks and result files
 scrapers/     luxscrape collector and snapshot tools
 data/         frozen snapshots and annotated test sets (data/raw/ is local only)
-docs/         annotation guidelines
+docs/         how the app works, annotation guidelines
 tests/        unit tests
 ```
 
